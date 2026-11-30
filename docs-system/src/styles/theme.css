@@ -151,6 +151,10 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
+.pk-tabs nav {
+  display: flex;
+  gap: 0.25rem;
+}
 .pk-tabs a {
   padding: 0.55rem 0.9rem 0.6rem;
   font-size: 0.85rem;
@@ -166,6 +170,30 @@
 .pk-tabs a[aria-current='page'] {
   color: var(--pk-ink);
   border-bottom-color: var(--pk-accent);
+}
+
+/* The switcher to the other components, at the end of the tab row. */
+.pk-tabs .pk-switch {
+  gap: 0;
+  margin-inline-start: auto;
+  padding-inline-start: 1.5rem;
+}
+.pk-switch a {
+  padding-inline: 0.55rem;
+  font-family: var(--pk-font-mono);
+  font-size: 0.78rem;
+}
+.pk-switch a[aria-current='true'] {
+  color: var(--pk-ink);
+}
+.pk-switch .pk-switch-home {
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+.pk-switch .pk-switch-home::after {
+  content: '/';
+  margin-inline-start: 0.9rem;
+  color: var(--pk-line-2, var(--pk-ink-3));
 }
 
 /* ---------- Links as chips ---------- */

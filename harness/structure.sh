@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # The structure that each repository of platform-kit follows. sync.sh check
 # reads this file; it uses err and is_kit from there.
 #

@@ -1,0 +1,88 @@
+---
+title: Add the docs system to a repository
+description: Give a repository a documentation site that uses the docs system of kit.
+type: howto
+xref: { cat: howto, id: docs-system }
+sidebar:
+  order: 1
+---
+
+import Callout from '@platform-kit/docs/components/Callout.astro';
+
+The docs system is the npm package `@platform-kit/docs`. A site is the folder `docs/` of a repository.
+The package holds the theme, the link plugins, the page types and the checks. The site holds the pages and a small number of files.
+
+## Before you start
+
+- The repository has the harness ([](howto:harness)). The harness gives the tasks `docs:*` and the Vale settings.
+- You know the commit of kit in kit.ref.
+
+## Procedure
+
+1. Make the folder `docs/` with this `package.json`. Put the commit of kit.ref in the place of `<commit>`.
+
+   ```json
+   {
+     "name": "pk-example-docs",
+     "private": true,
+     "type": "module",
+     "dependencies": {
+       "@astrojs/markdown-satteri": "0.4.10",
+       "@astrojs/starlight": "0.43.1",
+       "@platform-kit/docs": "github:platform-kit-org/kit#<commit>",
+       "astro": "7.4.13"
+     }
+   }
+   ```
+
+2. Add `docs/astro.config.mjs`.
+
+   ```js
+   import { defineSite } from '@platform-kit/docs/config';
+
+   export default defineSite();
+   ```
+
+3. Add `docs/src/content.config.ts`.
+
+   ```ts
+   import { defineCollection } from 'astro:content';
+   import { docsLoader } from '@astrojs/starlight/loaders';
+   import { docsSchema } from '@astrojs/starlight/schema';
+   import { pageSchema } from '@platform-kit/docs/content';
+
+   export const collections = {
+     docs: defineCollection({ loader: docsLoader(), schema: docsSchema({ extend: pageSchema }) }),
+   };
+   ```
+
+4. Add `docs/site.yaml` with the name, the address, the sidebar and the tabs of the site. [](ref:site-file) describes each key.
+5. Add the first pages below `docs/src/content/docs/`. [](ref:pages) describes the frontmatter.
+6. Add the word list of the site: `docs/styles/config/vocabularies/Site/accept.txt`, with one word on each line.
+7. Run `mise run kit:sync`. The harness sees `docs/site.yaml` and copies the files of a site.
+8. Run `npm install` in `docs/`. This writes `package-lock.json`.
+9. Add the workflow `.github/workflows/docs.yml` ([](ref:harness#parts-for-workflows)).
+10. Run `mise run docs:check`.
+
+<Callout type="note">
+Use the versions of Astro and Starlight that the site of kit uses ([](/repo/docs/package.json)). The tests of the docs system use these versions.
+</Callout>
+
+## Result
+
+`mise run docs:dev` serves the site at `http://localhost:4321/`. `mise run docs:check` builds the site and runs each check.
+
+## A site with more than the package gives
+
+The function `defineSite` takes options for the parts that only one site has.
+
+```js
+export default defineSite({
+  // A component of the site replaces a component of the package.
+  overrides: { Hero: './src/components/overrides/Hero.astro' },
+  // More style sheets, after the theme.
+  css: ['./src/styles/site.css'],
+});
+```
+
+A page imports a component of the package by its name: `@platform-kit/docs/components/Callout.astro`. [](ref:components) lists them.

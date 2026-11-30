@@ -1,0 +1,116 @@
+---
+title: The harness
+description: The files that each repository of platform-kit gets from kit, the blocks of common text and the CI parts.
+type: reference
+xref: { cat: ref, id: harness }
+---
+
+The harness is in the folder [](/repo/harness) of kit. A repository gets the files of each part that it has.
+`mise run kit:sync` copies them, and `mise run kit:check` fails when a copy differs.
+
+## Parts
+
+| Part | A repository has it when | Source |
+| --- | --- | --- |
+| common | Always. | `harness/common/` |
+| go | `go.mod` is at the root. | `harness/go/` |
+| docs | `docs/site.yaml` is there. | `harness/docs/` |
+
+## Common files
+
+Each file goes to the same path in the repository, byte for byte.
+
+| File | Part | What it is |
+| --- | --- | --- |
+| `LICENSE` | common | The Apache License 2.0. |
+| `CLAUDE.md` | common | Imports `AGENTS.md`, so each agent reads the same rules. |
+| `.claude/settings.json` | common | The hooks of the two files below. |
+| `.claude/hooks/generated-files.sh` | common | Refuses an edit of a generated file or of a common file. |
+| `.claude/hooks/format-go.sh` | common | Formats a Go file after an edit. |
+| `.config/mise/kit.sh` | common | Gets kit at the commit of kit.ref and runs its harness. |
+| `.config/mise/conf.d/kit.toml` | common | The tasks `kit:sync`, `kit:check`, `kit:update` and `lint:shell`. |
+| `.golangci.yml` | go | The settings of golangci-lint. |
+| `.config/mise/conf.d/kit-go.toml` | go | The Go tools. The tasks `lint:go` and `lint:vuln`. |
+| `docs/.vale.ini` | docs | The Vale settings of the site. |
+| `docs/tsconfig.json` | docs | The TypeScript settings of the site. |
+| `docs/public/favicon.svg` | docs | The icon of the site. |
+| `.config/mise/conf.d/kit-docs.toml` | docs | Node and Vale. The tasks `docs:*` ([](ref:pk-docs)). |
+
+`.claude/kit-files` lists the common files of the repository. `kit:sync` writes it.
+
+## Files of the repository
+
+The harness reads these files but does not write them.
+
+| File | What it is |
+| --- | --- |
+| kit.ref | The commit of kit ([](howto:update-kit)). |
+| `.claude/generated-files` | The generated files of the repository, one glob on each line. A line `message: <text>` says what to do in the place of an edit. |
+| `mise.toml` | The tools and tasks of the repository. A tool or a task here replaces a common one of the same name. |
+| `docs/styles/config/vocabularies/Site/` | The word list of the site for Vale. |
+
+## Blocks
+
+A block is common text in a file that the repository owns. The text is between two marker lines.
+`kit:sync` replaces the text between the lines and keeps the rest of the file.
+
+| Block | File | Source | Content |
+| --- | --- | --- | --- |
+| `agents` | `AGENTS.md` | `harness/blocks/agents.md` | The common files, how to prove a fix, and the rules for text. |
+| `commits` | `CONTRIBUTING.md` | `harness/blocks/commits.md` | The rules for commits. |
+
+```md
+<!-- kit:begin agents -->
+The text of kit.
+<!-- kit:end agents -->
+```
+
+## Template
+
+`harness/template/` has a first version of each file that a repository owns: `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`, `mise.toml`, `.gitignore`, the workflow `ci.yml` and `dependabot.yml`.
+`sync.sh init <name>` copies each one that is missing ([](howto:harness)).
+
+## Parts for workflows
+
+Two parts of `.github/` in kit are for the other repositories. A repository names them at the commit of kit.ref.
+
+### The setup action
+
+The action installs the tools that mise pins. With `cache`, it also restores the Go module cache and the Go build cache.
+
+```yaml
+- uses: platform-kit-org/kit/.github/actions/setup@<commit>
+  with:
+    cache: go
+```
+
+### The docs workflow
+
+The workflow builds and checks the site with `mise run docs:check`. On a push to `main`, it deploys the site to GitHub Pages.
+
+```yaml
+name: docs
+on:
+  push:
+    branches: [main]
+    paths: [docs/**, mise.toml, .config/mise/**, .github/workflows/docs.yml]
+  pull_request:
+    paths: [docs/**, mise.toml, .config/mise/**, .github/workflows/docs.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  docs:
+    uses: platform-kit-org/kit/.github/workflows/docs.yml@<commit>
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+```
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `deploy` | `true` | Deploy the site on a push to `main`. |
+| `tools` | `node vale` | The mise tools that the build needs. |
+
+Do not set `concurrency` in the workflow that calls this one. The docs workflow sets it.

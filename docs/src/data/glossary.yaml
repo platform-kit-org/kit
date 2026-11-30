@@ -1,0 +1,80 @@
+# Glossary of the kit documentation site.
+#
+# One entry for each term. The site links the first use of a term in each h2
+# section to its entry, shows the definition in a hover card, and builds the
+# glossary page from this file. The page reference/pages of this site
+# describes the fields.
+#
+# `mise run docs:lint:glossary` checks the definitions with the STE Vale style.
+
+domains:
+  kit:  { name: kit and repositories, icon: layers }
+  docs: { name: Docs system,          icon: book }
+
+terms:
+  - id: component
+    term: component
+    kind: noun
+    domain: kit
+    forms: [component, components]
+    scope: page
+    see: ref:structure
+    def: A component is one repository of platform-kit that has its own code and, usually, its own site. pk-metal and pk-lab are components.
+
+  - id: harness
+    term: harness
+    kind: noun
+    domain: kit
+    forms: [harness]
+    scope: page
+    see: ref:harness
+    def: The harness is the set of files that each repository gets from kit. It has the agent rules and hooks, the lint settings and the common tasks.
+
+  - id: common-file
+    term: common file
+    kind: noun
+    domain: kit
+    forms: [common file, common files]
+    see: ref:harness
+    def: A common file is a file of the harness. It is the same in each repository, and you change it only in kit.
+
+  - id: block
+    term: block
+    kind: noun
+    domain: kit
+    forms: []
+    see: ref:harness
+    def: A block is common text in a file that the repository owns. Two marker lines show where the block starts and where it stops.
+
+  - id: kit-ref
+    term: kit.ref
+    kind: noun
+    domain: kit
+    forms: [kit.ref]
+    see: howto:update-kit
+    def: kit.ref is the file that holds the commit of kit that a repository uses. The Go module, the docs package, the workflows and the common files use that commit.
+
+  - id: docs-system
+    term: docs system
+    kind: noun
+    domain: docs
+    forms: [docs system]
+    scope: page
+    see: howto:docs-system
+    def: The docs system is the npm package @platform-kit/docs. It gives a site the theme, the category links, the glossary, the page types and the checks.
+
+  - id: site-file
+    term: site file
+    kind: noun
+    domain: docs
+    forms: [site file]
+    see: ref:site-file
+    def: The site file is docs/site.yaml. It holds the values of one site, for example its name, its address, its sidebar and its tabs.
+
+  - id: category-link
+    term: category link
+    kind: noun
+    domain: docs
+    forms: [category link, category links]
+    see: ref:pages
+    def: A category link names its target by a category and an id, not by a path. The color and the icon of the link show the category.

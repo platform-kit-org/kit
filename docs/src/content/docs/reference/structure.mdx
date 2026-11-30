@@ -1,0 +1,41 @@
+---
+title: The repository structure
+description: The structure that each repository of platform-kit follows, and the rules that the check holds.
+type: reference
+xref: { cat: ref, id: structure }
+---
+
+Each repository of platform-kit has the same structure. A person who knows one component finds the same parts in the same places in another one.
+Some parts are optional. A part that is there has a fixed place.
+
+## The parts
+
+| Part | Place | A repository has it |
+| --- | --- | --- |
+| Common documents | `README.md`, `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md` | Always. |
+| Agent rules | `AGENTS.md`, `CLAUDE.md`, `.claude/` | Always. |
+| Tools and tasks | `mise.toml`, `.config/mise/` | Always. |
+| CI | `.github/workflows/ci.yml`, `.github/dependabot.yml` | Always. |
+| The commit of kit | kit.ref | Always. kit has no such file. |
+| Go module | `go.mod`, `cmd/`, `internal/` and the public packages, at the root | If it has Go code. |
+| Site | `docs/`, `.github/workflows/docs.yml` | If it has a site. |
+| Operator | `api/`, `config/`, `spec/`, `test/`, `hack/`, at the root | If it is a Kubernetes operator. |
+| Another part | One folder at the root with the name of the part | For example `scripts/` in lab, or `harness/` in kit. |
+
+Two repositories are different: `site` is the static start page of the project, and `.github` holds the profile of the organization.
+
+## Rules of the check
+
+`mise run kit:check` fails on each of these conditions. [](/repo/harness/structure.sh) has the rules.
+
+| Rule | Reason |
+| --- | --- |
+| A common document, `mise.toml`, `.gitignore`, `ci.yml` or `dependabot.yml` is missing. | Each repository has them. |
+| A `go.mod` is not at the root, or there is more than one. | The module path is the repository path, and a version tag is `v0.1.0`. |
+| The module path is not `github.com/platform-kit-org/<repository>`. | The path says where the code is. |
+| `cmd/`, `internal/`, `api/` or `config/` is there without `go.mod`. | These folders are parts of a Go module. |
+| `api/` is there without `cmd/` and `config/`. | An operator has its commands and its manifests. |
+| `docs/` is there without the files of a site or without `docs.yml`. | CI builds and checks each site. |
+| kit.ref does not hold a full commit id. | A short id or a branch can change its meaning. |
+| `go.mod`, `docs/package.json` or a workflow names a different commit of kit. | One commit of kit for the whole repository. |
+| A common file or a block differs from kit. | You change a common file in kit. |

@@ -1,0 +1,61 @@
+---
+title: Overview
+description: The parts of kit, and how a repository of platform-kit uses them.
+type: start
+sidebar:
+  order: 1
+---
+
+import Figure from '@platform-kit/docs/components/diagram/Figure.astro';
+import Zone from '@platform-kit/docs/components/diagram/Zone.astro';
+import Box from '@platform-kit/docs/components/diagram/Box.astro';
+import Edge from '@platform-kit/docs/components/diagram/Edge.astro';
+
+platform-kit has one repository for each component. kit holds the parts that all components share.
+A component does not copy these parts by hand. It names one commit of kit, and it takes each part from that commit.
+
+## The parts
+
+| Part | What it is | Where |
+| --- | --- | --- |
+| Go packages | The Go module `github.com/platform-kit-org/kit`. | [](ref:go-packages) |
+| Docs system | The npm package `@platform-kit/docs`: theme, links, glossary, page types and checks. | [](howto:docs-system) |
+| Harness | The files that each repository has, and the check of the repository structure. | [](ref:harness) |
+| CI parts | The `setup` action and the `docs` workflow. | [](ref:harness#parts-for-workflows) |
+
+## How a repository uses kit
+
+<Figure
+  title="A repository names one commit of kit in the file kit.ref. Its Go module, its site, its workflows and its common files all use that commit."
+  caption="One commit of kit for all that a repository takes from it."
+  width={720}
+  height={250}
+>
+  <Zone x={10} y={10} w={250} h={230} label="platform-kit-org/kit" />
+  <Box x={30} y={40} w={210} h={38} label="bmc, poll, testpki" sub="Go module" />
+  <Box x={30} y={88} w={210} h={38} label="docs-system/" sub="npm package" />
+  <Box x={30} y={136} w={210} h={38} label=".github/" sub="action and workflow" />
+  <Box x={30} y={184} w={210} h={38} label="harness/" sub="common files" cat="ref" href="ref:harness" />
+
+  <Zone x={430} y={10} w={280} h={230} label="A component, for example metal" />
+  <Box x={450} y={40} w={240} h={38} label="go.mod" sub="require kit at the commit" mono />
+  <Box x={450} y={88} w={240} h={38} label="docs/package.json" sub="the docs system at the commit" mono />
+  <Box x={450} y={136} w={240} h={38} label=".github/workflows/" sub="uses: kit at the commit" mono />
+  <Box x={450} y={184} w={240} h={38} label="kit.ref" sub="the commit, and the common files" variant="accent" mono />
+
+  <Edge points={[[240, 59], [450, 59]]} label="go get" at={[345, 51]} />
+  <Edge points={[[240, 107], [450, 107]]} label="npm install" at={[345, 99]} />
+  <Edge points={[[240, 155], [450, 155]]} label="uses" at={[345, 147]} />
+  <Edge points={[[240, 203], [450, 203]]} variant="accent" label="mise run kit:sync" at={[345, 195]} />
+</Figure>
+
+The file kit.ref holds the commit. `mise run kit:update <commit>` changes the four places together, and `mise run kit:check` fails when they do not agree.
+There is no package registry and no release: each part comes from the source at that commit.
+
+## Where to go next
+
+- To give a repository a site: [](howto:docs-system).
+- To link from one site to another: [](howto:link-between-sites).
+- To give a repository the common files: [](howto:harness).
+- To take a newer commit of kit: [](howto:update-kit).
+- The structure that each repository follows: [](ref:structure).

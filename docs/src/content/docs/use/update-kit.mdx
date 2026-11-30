@@ -1,0 +1,52 @@
+---
+title: Take a newer commit of kit
+description: Change the commit of kit that a repository uses, in each place at the same time.
+type: howto
+xref: { cat: howto, id: update-kit }
+sidebar:
+  order: 4
+---
+
+import Callout from '@platform-kit/docs/components/Callout.astro';
+
+A repository uses kit in four places: the common files, the Go module, the docs system and the workflows. One task changes them together.
+
+## Procedure
+
+1. Find the commit of kit. Use the full id.
+
+   ```sh
+   git ls-remote https://github.com/platform-kit-org/kit main
+   ```
+
+2. Run the task in the root of the repository.
+
+   ```sh
+   mise run kit:update <commit>
+   ```
+
+3. Run the checks of the repository: `mise run kit:check`, and the tasks for the tests and the site.
+4. Read the diff. A change of the docs system can change each page of the site.
+5. Commit the change as one commit.
+
+## What the task changes
+
+| Place | Change |
+| --- | --- |
+| kit.ref | The new commit. |
+| `go.mod`, `go.sum` | `go get github.com/platform-kit-org/kit@<commit>`, if the module uses kit. |
+| `docs/package.json`, `docs/package-lock.json` | The docs system at the commit, if the repository has a site. |
+| `.github/` | Each `uses: platform-kit-org/kit/...@<commit>`. |
+| The common files | The files and the blocks of the new commit. A file that the new commit does not have goes away. |
+
+<Callout type="caution">
+Do not change only one of these places. `mise run kit:check` fails when they name different commits.
+</Callout>
+
+## Try a change of kit that is not pushed
+
+Set `PK_KIT_DIR` to a work tree of kit. Then `kit:sync` and `kit:check` use the harness of that tree.
+
+```sh
+PK_KIT_DIR=../kit mise run kit:sync
+```

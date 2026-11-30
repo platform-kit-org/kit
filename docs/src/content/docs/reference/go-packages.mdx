@@ -1,0 +1,60 @@
+---
+title: Go packages
+description: The packages of the Go module github.com/platform-kit-org/kit.
+type: reference
+xref: { cat: ref, id: go-packages }
+---
+
+The module `github.com/platform-kit-org/kit` holds the Go packages that more than one component imports.
+It is small on purpose. The packages import only the standard library, and `testpki` also imports testify.
+
+| Package | What it is | Who imports it |
+| --- | --- | --- |
+| `kit/bmc` | The port between a component and the BMC of a server: the interface `Client` and its data types. | The Redfish client and the controllers of metal. The simulator and the conformance checks of lab. |
+| `kit/poll` | A wait loop: call a function again, with a pause, until it reports done or the context ends. | metal and lab. |
+| `kit/testpki` | Certificates for tests: a CA that signs requests, and self-signed certificates. | Tests only. |
+
+## bmc
+
+`bmc.Client` is one connected management endpoint. A reconciler and a command depend on this interface, not on a Redfish library or a vendor.
+metal has the client that speaks Redfish. lab has the simulator. The conformance checks of lab run against both.
+
+Differences between vendors are data (`Capabilities`, the dialects of a media slot), not types.
+
+```go
+import "github.com/platform-kit-org/kit/bmc"
+
+func isOn(ctx context.Context, c bmc.Client, systemID string) (bool, error) {
+	state, err := c.Power(ctx, systemID)
+	if err != nil {
+		return false, err
+	}
+	return state == bmc.PowerOn, nil
+}
+```
+
+## poll
+
+```go
+import "github.com/platform-kit-org/kit/poll"
+
+err := poll.Until(ctx, poll.Every(2*time.Second), func(ctx context.Context) (bool, error) {
+	return ready(ctx)
+})
+```
+
+`poll.Until` returns the error of the function, or the error of the context when the context ends first.
+`poll.Backoff` makes each pause longer than the one before, up to a limit.
+
+## testpki
+
+```go
+ca := testpki.NewCA(t, "test CA")
+cert, key := testpki.SelfSigned(t, "bmc.example", nil, []net.IP{net.ParseIP("192.0.2.10")})
+```
+
+Each certificate is valid from one hour before the present time, so a difference between two clocks does not break a test.
+
+## Use the module
+
+A component uses the module at the commit of kit.ref. `mise run kit:update <commit>` runs `go get` for it ([](howto:update-kit)).

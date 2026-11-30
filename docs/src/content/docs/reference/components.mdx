@@ -1,0 +1,113 @@
+---
+title: Components
+description: The components of the docs system that a page can use, each with an example.
+type: reference
+xref: { cat: ref, id: components }
+---
+
+import Callout from '@platform-kit/docs/components/Callout.astro';
+import Checkpoint from '@platform-kit/docs/components/Checkpoint.astro';
+import Explainer from '@platform-kit/docs/components/Explainer.astro';
+import TermReplay from '@platform-kit/docs/components/TermReplay.astro';
+import Figure from '@platform-kit/docs/components/diagram/Figure.astro';
+import Zone from '@platform-kit/docs/components/diagram/Zone.astro';
+import Box from '@platform-kit/docs/components/diagram/Box.astro';
+import Edge from '@platform-kit/docs/components/diagram/Edge.astro';
+
+An MDX page imports a component from the package:
+
+```mdx
+import Callout from '@platform-kit/docs/components/Callout.astro';
+```
+
+## Callout
+
+A safety notice. `type` is `warning` (risk of data loss or damage), `caution` (risk of a disruption) or `note`.
+Start the text with a command, then give the reason.
+
+<Callout type="caution">
+Run the check before you commit. A common file that you changed here fails in CI.
+</Callout>
+
+```mdx
+<Callout type="caution">
+Run the check before you commit. A common file that you changed here fails in CI.
+</Callout>
+```
+
+## Figure, Zone, Box and Edge
+
+A diagram is an SVG image that you write as components. `Figure` has the size and a title for screen readers.
+`Zone` is an area with a label. `Box` is a box with one or two lines of text. `Edge` is an arrow along a list of points.
+A `Box` with `cat` and `href` is a link. `href` is a path of the site or the id of a category link.
+
+<Figure title="A page uses a component. The component comes from the docs system." caption="A small diagram." width={520} height={110}>
+  <Zone x={10} y={10} w={500} h={90} label="Site" />
+  <Box x={30} y={40} w={170} h={44} label="Page" sub="an MDX file" />
+  <Box x={320} y={40} w={170} h={44} label="Components" sub="this page" cat="ref" href="ref:components" />
+  <Edge points={[[200, 62], [320, 62]]} variant="accent" label="imports" at={[260, 54]} />
+</Figure>
+
+```mdx
+<Figure title="A page uses a component. The component comes from the docs system." caption="A small diagram." width={520} height={110}>
+  <Zone x={10} y={10} w={500} h={90} label="Site" />
+  <Box x={30} y={40} w={170} h={44} label="Page" sub="an MDX file" />
+  <Box x={320} y={40} w={170} h={44} label="Components" sub="this page" cat="ref" href="ref:components" />
+  <Edge points={[[200, 62], [320, 62]]} variant="accent" label="imports" at={[260, 54]} />
+</Figure>
+```
+
+## Explainer
+
+A diagram with steps. Each step has a title and a caption, and it sets a state on named parts of the diagram.
+A `Box` or an `Edge` gets its name from `node`. The states are `active`, `done`, `flow`, `ok`, `warn` and `err`.
+
+<Explainer
+  title="How a repository takes a newer commit of kit"
+  steps={[
+    { title: 'Change the commit', caption: 'The task writes the new commit into kit.ref.', code: 'mise run kit:update <commit>', state: { ref: 'active' } },
+    { title: 'Copy the files', caption: 'The harness of the new commit copies its files into the repository.', state: { ref: 'done', sync: 'flow', files: 'active' } },
+    { title: 'Check', caption: 'The check compares each common file and each place that names the commit.', code: 'mise run kit:check', state: { ref: 'done', files: 'ok' } },
+  ]}
+>
+  <svg viewBox="0 0 520 90" role="img" aria-labelledby="ex-update-t" xmlns="http://www.w3.org/2000/svg" class="pk-stage-svg">
+    <title id="ex-update-t">The task kit:sync copies the common files of the commit in kit.ref into the repository.</title>
+    <Box x={20} y={22} w={170} h={46} label="kit.ref" sub="the commit" node="ref" mono />
+    <Box x={330} y={22} w={170} h={46} label="Common files" sub="in the repository" node="files" />
+    <Edge points={[[190, 45], [330, 45]]} node="sync" label="kit:sync" at={[260, 37]} />
+  </svg>
+</Explainer>
+
+The source of this example is in [](/repo/docs/src/content/docs/reference/components.mdx).
+
+## TermReplay
+
+A terminal that plays a recorded session. `src` is a JSON file below `public/` of the site.
+A cast with `mode: lines` has commands and output with times. A cast with `mode: frames` has full screens.
+
+<TermReplay src="casts/kit-check.json" caption="The check of the common files and the structure." />
+
+```mdx
+<TermReplay src="casts/kit-check.json" caption="The check of the common files and the structure." />
+```
+
+## Checkpoint
+
+A box that says what the reader sees when a stage of a tutorial is complete.
+
+<Checkpoint>
+The command prints `kit: the common files and the structure are correct`.
+</Checkpoint>
+
+## Shot
+
+A screenshot from `public/img` of the site, with a caption. `src` is the path below that folder. `width` and `height` are the size of the image.
+
+```mdx
+<Shot src="lab/top.png" alt="The screen of pk-metal top." width={1200} height={700} />
+```
+
+## LinkLegend and GlossaryPage
+
+`LinkLegend` shows the link categories of the site. [How to read this site](/start/how-to-read/) uses it.
+`GlossaryPage` shows each term of the glossary file. The [](ref:glossary) uses it.

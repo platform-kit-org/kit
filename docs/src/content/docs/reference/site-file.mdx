@@ -1,0 +1,123 @@
+---
+title: The site file
+description: The keys of docs/site.yaml, the file that holds the values of one site.
+type: reference
+xref: { cat: ref, id: site-file }
+---
+
+`docs/site.yaml` holds what differs from site to site. The docs system reads it for the build and for each check.
+The loader ([](/repo/docs-system/scripts/site.mjs)) stops the build when a key is not correct, and it names the key.
+
+## Example
+
+```yaml
+name: pk-example
+description: pk-example does one thing.
+url: https://example.platform-kit.org
+repo: platform-kit-org/example
+component: example
+
+categories:
+  cli: { prefix: 'pk-example ', example: pk-example run }
+  ref: { example: Settings }
+
+sidebar:
+  - { label: Start, dir: start, ordered: true }
+  - label: Reference
+    groups:
+      - { label: Commands, dir: reference/cli }
+      - { label: Catalogs, dir: reference, flat: true }
+
+tabs:
+  - { label: Start, groups: [Start], href: start/overview/ }
+  - { label: Reference, groups: [Reference], href: reference/cli/ }
+```
+
+## Keys
+
+| Key | Necessary | Value |
+| --- | --- | --- |
+| `name` | Yes | The name of the component. It is the title of the site. |
+| `description` | Yes | One or two sentences for search engines. |
+| `url` | Yes | The address of the site, without a path. |
+| `repo` | Yes | The repository on GitHub: `owner/name`. The edit links and the links to source files use it. |
+| `sidebar` | Yes | The groups of the sidebar, in reading order. See [Sidebar](#sidebar). |
+| `tabs` | Yes | The tabs of the header. See [Tabs](#tabs). |
+| `component` | No | The id of this site in the list of components ([](/repo/docs-system/src/data/components.mjs)). The switcher in the header marks it. |
+| `kicker` | No | The line above the title of the landing page. |
+| `categories` | No | The link categories that the pages of this site own. See [Categories](#categories). |
+| `types` | No | The text of a page type. See [Page types](#page-types). |
+| `titleIds` | No | Ids that show the page title in each category. The default is `[index]`. |
+| `glossary` | No | The path of the glossary page. The default is `reference/glossary/`. |
+| `backlinks` | No | Link rules for the pages of a type. See [Link rules](#link-rules). |
+| `orphans` | No | `false` removes the rule that each page with an id has a link from another page. |
+| `external` | No | The other sites that pages link to ([](howto:link-between-sites)). |
+| `moved` | No | The old paths of pages that are now on another site. See [Moved pages](#moved-pages). |
+| `shots` | No | The pages of `mise run docs:shots`. |
+
+## Sidebar
+
+A group has a `label` and a `dir`, the folder below `src/content/docs`. A group with `groups` has no folder of its own: it holds groups, one level deep.
+
+| Key | Meaning |
+| --- | --- |
+| `ordered: true` | The pages are in reading order. Each page sets a different `sidebar.order`, or the build fails. Other groups sort by title. |
+| `flat: true` | The group shows only the pages directly in the folder, not the pages of a folder below it. |
+
+Each page must be in the folder of one group. If it is not, the build fails and names the page.
+
+## Tabs
+
+A tab has a `label`, the `groups` of the sidebar that it shows, and `href`, the page that it opens.
+A tab can name a group that is inside another group. Then that group shows only below its own tab.
+
+## Categories
+
+The link categories are the same on each site ([](ref:pages#link-categories)). A site sets these values for a category:
+
+| Key | Meaning |
+| --- | --- |
+| `prefix` | Text before the id in an empty link. With `prefix: 'pk-example '`, the link `[](cli:run)` shows `pk-example run`. |
+| `text: id` | An empty link shows the id, not the title of the page. Use it for names such as kinds. |
+| `example` | The sample in the legend. The legend lists only the categories that have one. |
+
+## Page types
+
+`types` sets the texts of a page type ([](ref:pages#page-types)).
+
+| Key | Meaning |
+| --- | --- |
+| `eyebrow` | The text above the title of each page of the type. |
+| `title` | A word that the `<title>` of the page gets after the page title, for example `Kind`. |
+
+## Link rules
+
+`backlinks` gives a rule to the pages of a type: such a page must link to a page of one of the categories.
+
+```yaml
+backlinks:
+  kind: { needs: [ctrl], what: a kind page must link its controller }
+```
+
+`mise run docs:links` fails on a page that breaks its rule, and prints the text of `what`.
+
+## Moved pages
+
+`moved` has the old path of each page that is now on the site of another component, and the new address of the page.
+The site makes a redirect from the old path, so that old links and bookmarks work.
+
+```yaml
+moved:
+  reference/lab/: https://lab.platform-kit.org/reference/
+  reference/lab/tasks/: https://lab.platform-kit.org/reference/tasks/
+```
+
+The build fails when the site has a page at the old path. A page that has a new path on this site uses `redirectFrom` in its frontmatter.
+
+## Values from the environment
+
+| Variable | Meaning |
+| --- | --- |
+| `GITHUB_REPOSITORY` | Replaces `repo`. GitHub Actions sets it, so a build in a fork links to the fork. |
+| `PK_DOCS_SITE` | Replaces `url`. A fork without a custom domain sets `https://<owner>.github.io`. |
+| `PK_DOCS_BASE` | The path of the site on the host, for example `/example`. The default is the root. |

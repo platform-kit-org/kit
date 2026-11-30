@@ -1,0 +1,52 @@
+---
+title: The docs tasks and pk-docs
+description: The mise tasks of a site, and the command pk-docs that runs the checks of the docs system.
+type: reference
+xref: { cat: ref, id: pk-docs }
+---
+
+A repository with a site gets the tasks `docs:*` from the harness. The checks are in the command `pk-docs` of the docs system.
+The tasks run `pk-docs` in the folder `docs/`.
+
+## Tasks
+
+| Task | What it does |
+| --- | --- |
+| `mise run docs:install` | Installs the npm packages at the versions of `package-lock.json`. |
+| `mise run docs:dev` | Serves the site with live reload at `http://localhost:4321/`. |
+| `mise run docs:build` | Builds the site into `docs/dist`. Fails on a category link with an id that no page owns. |
+| `mise run docs:preview` | Serves the built site. |
+| `mise run docs:links` | `pk-docs links` and `pk-docs html` on the built site. |
+| `mise run docs:lint` | `pk-docs lint`: the pages against the STE style. An error fails. |
+| `mise run docs:lint:glossary` | `pk-docs lint-glossary`: the definitions of the glossary against the STE style. |
+| `mise run docs:lint:contrast` | `pk-docs contrast`: the contrast of the theme colors. |
+| `mise run docs:check` | All of the checks above. CI runs this task. |
+| `mise run docs:external` | `pk-docs external`: writes the copies of the ids of other sites again. |
+| `mise run docs:shots` | `pk-docs shots`: screenshots of the pages in `shots` of the site file. |
+
+A repository can replace a task in its `mise.toml`, for example to add a check of its own to `docs:check`.
+
+## pk-docs
+
+| Command | What it checks or does |
+| --- | --- |
+| `pk-docs links [dist]` | Each internal link and its anchor. A link into `reference/` is a category link. A reference page has an id. A page with an id has a link from another page. The link rules of the site file. |
+| `pk-docs html [dist]` | An SVG image hides no link. No id is on a page two times. |
+| `pk-docs contrast [-v]` | The text colors of the theme have a contrast of 4.5:1, the lines of diagrams 3:1 (WCAG 2.2). |
+| `pk-docs lint [paths]` | Vale with the STE style on the pages. The word list of the site is `docs/styles/config/vocabularies/Site`. |
+| `pk-docs lint-glossary` | Vale with the STE style on each definition of the glossary file. |
+| `pk-docs external` | Gets `xref.json` of each site in `external` and writes the copy ([](howto:link-between-sites)). |
+| `pk-docs shots` | Three screenshots of each page: light, dark and phone. Fails on a page that is wider than a phone screen. Needs Playwright. |
+
+## The STE style
+
+The style is a digest of ASD-STE100 (Simplified Technical English) as Vale rules: [](/repo/docs-system/styles/STE).
+A finding has one of three levels.
+
+| Level | Meaning |
+| --- | --- |
+| error | The text breaks a rule that has no exception here. The lint fails. |
+| warning | The text is usually wrong, but real exceptions exist. The log shows it. |
+| suggestion | A hint for the writer. |
+
+Pages in the folders `learn` and `operate` are procedures: a sentence there has at most 20 words.

@@ -1,0 +1,18 @@
+---
+// The page title with an eyebrow above it ("Kind", "Day 2"). The eyebrow comes from the
+// `eyebrow` frontmatter, the folder (operate/day-1, operate/day-2) or the page type
+// (`types` in site.yaml).
+const PAGE_TITLE_ID = '_top';
+import { eyebrowOf } from '../../../scripts/site.mjs';
+import { byId } from '../../data/categories.mjs';
+
+const route = Astro.locals.starlightRoute;
+const data = route.entry.data as any;
+// A page in operate/day-1 or operate/day-2 shows its day.
+const day = /^operate\/day-([12])(\/|$)/.exec(route.entry.id)?.[1];
+const eyebrow = data.eyebrow ?? (day ? `Day ${day}` : eyebrowOf(data.type));
+const cat = data.xref ? byId.get(data.xref.cat) : undefined;
+---
+
+{eyebrow && <p class="pk-eyebrow" data-cat={cat?.id}>{eyebrow}</p>}
+<h1 id={PAGE_TITLE_ID}>{data.title}</h1>

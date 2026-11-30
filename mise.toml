@@ -1,0 +1,24 @@
+# Tasks of kit. `mise install` puts every CLI on $PATH at a known version;
+# `mise run <task>` (or `mise tasks` for the list) runs a task.
+# https://mise.jdx.dev
+#
+# The tools and the tasks that each repository of platform-kit has are in
+# .config/mise/conf.d/. They are copies of the files below harness/
+# (mise run kit:sync). This file has only what kit adds.
+#
+# Not managed here (system packages): shellcheck.
+
+[tasks.test]
+description = "Unit tests of the Go packages"
+run = "go test ./..."
+
+[tasks."harness:test"]
+description = "Run the harness on scratch repositories: init, sync, check, and the failures that check must find"
+run = "harness/test.sh"
+
+# The site of kit uses the docs system of this repository as a copy in
+# docs/node_modules. Always install, so that the copy is the current one.
+[tasks."docs:install"]
+description = "Install the npm packages of the site, and copy the docs system of this repository into them again"
+dir = "docs"
+run = "npm ci --no-audit --no-fund"

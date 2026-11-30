@@ -1,0 +1,75 @@
+---
+title: Pages and links
+description: The frontmatter of a page, the page types, the link categories and the glossary file.
+type: reference
+xref: { cat: ref, id: pages }
+---
+
+A page is a Markdown or MDX file below `docs/src/content/docs`. It has the frontmatter of Starlight and the keys on this page.
+
+## Frontmatter
+
+| Key | Value |
+| --- | --- |
+| `type` | The page type. See [Page types](#page-types). |
+| `xref` | The id of the page for category links: `{ cat: howto, id: update-kit }`. `aliases` holds the old ids of a page that got a new id. |
+| `anchors` | More ids that the page owns, each at an anchor of the page: `ref: [colors]` makes `[](ref:colors)` go to `#colors`. |
+| `redirectFrom` | Old paths of the page. The site sends each old path to the page. |
+| `eyebrow` | Text above the title. It replaces the text of the page type. |
+
+## Page types
+
+| Type | Use |
+| --- | --- |
+| `landing` | The start page. It is not in the sidebar. |
+| `start` | A page that introduces the component. |
+| `concept` | Why a thing works as it does. No procedures. |
+| `tutorial` | A guided lesson from start to end. |
+| `howto` | The steps for one task. |
+| `runbook` | What to do when a thing fails. |
+| `reference` | One subject, in a fixed set of sections. |
+| `kind`, `controller`, `cli`, `lab` | Reference pages for an API kind, a controller, a command and a lab task. |
+| `project` | A page for the people who change the code. |
+
+## Link categories
+
+A category link has the form `[text](scheme:id)`. Without text, the link shows the usual text of the target.
+`[](howto:update-kit#procedure)` goes to an anchor of the page.
+
+| Scheme | Category | Target |
+| --- | --- | --- |
+| `kind` | Kind | An API kind. |
+| `ctrl` | Controller | A controller. |
+| `act` | Action | An action of an operation. |
+| `cli` | Command | A command of a command-line tool. |
+| `lab` | Lab | A task or a page of the virtual lab. |
+| `ref` | Reference | Another reference page. |
+| `concept` | Concept | A concept page. |
+| `howto` | How-to | A how-to page. |
+| `rb` | Runbook | A runbook. |
+| `tut` | Tutorial | A tutorial. |
+| `term` | Glossary term | A term of the glossary. |
+
+Two more categories need no scheme. A link to an `https://` address is an external link. A link to `/repo/<path>` goes to the file in the repository on GitHub.
+
+The build fails on a link with an id that no page owns. `mise run docs:links` fails on a link into `reference/` that is a plain path.
+
+## The glossary file
+
+`docs/src/data/glossary.yaml` holds the terms of a site. A site without the file has no glossary.
+
+| Field | Value |
+| --- | --- |
+| `id` | The anchor on the glossary page: lower case words with `-` between them. |
+| `term` | The name as the reader sees it. |
+| `abbr` | The long form, when the term is an abbreviation. |
+| `kind` | `noun`, `verb`, `api-kind`, `abbr`, `tool`, `phase` or `annotation`. |
+| `domain` | One key of `domains`. A domain has a name and an icon. |
+| `forms` | The words in page text that link to the term. An empty list means that only `[](term:<id>)` links it. |
+| `guards` | Regular expressions on the text next to a form. They stop a link where the form has a different meaning. |
+| `scope` | `page` links the term one time on each page, not one time in each section. |
+| `see` | The page that explains the term, as a category link. |
+| `related` | Ids of other terms. |
+| `def` | The definition: one to three short sentences. |
+
+The glossary page of a site is a page with the component `GlossaryPage` ([](ref:components)).

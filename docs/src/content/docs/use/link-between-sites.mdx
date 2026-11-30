@@ -1,0 +1,75 @@
+---
+title: Link to a page of another site
+description: Use a category link for a page that is on the site of another component.
+type: howto
+xref: { cat: howto, id: link-between-sites }
+sidebar:
+  order: 2
+---
+
+import Callout from '@platform-kit/docs/components/Callout.astro';
+import Figure from '@platform-kit/docs/components/diagram/Figure.astro';
+import Zone from '@platform-kit/docs/components/diagram/Zone.astro';
+import Box from '@platform-kit/docs/components/diagram/Box.astro';
+import Edge from '@platform-kit/docs/components/diagram/Edge.astro';
+
+A category link names a page by its category and its id: `[](kind:Host)`. The id can belong to a page of another site.
+The link looks the same, and the build fails on an id that does not exist.
+
+## How it works
+
+<Figure
+  title="The site lab publishes its ids in the file xref.json. The repository metal keeps a copy of that file. The build of the site metal reads the copy."
+  caption="A site reads the ids of another site from a copy in its own repository."
+  width={720}
+  height={170}
+>
+  <Zone x={10} y={10} w={250} h={150} label="Site lab" />
+  <Box x={30} y={44} w={210} h={40} label="Pages with xref" sub="lab:up, lab:down" />
+  <Box x={30} y={104} w={210} h={40} label="/xref.json" sub="each id, its path and its text" variant="accent" mono />
+
+  <Zone x={430} y={10} w={280} h={150} label="Repository metal" />
+  <Box x={450} y={44} w={240} h={40} label="src/data/external/lab.json" sub="the copy, in git" mono />
+  <Box x={450} y={104} w={240} h={40} label="Build of the site" sub="[](lab:up) becomes a link" />
+
+  <Edge points={[[135, 84], [135, 104]]} />
+  <Edge points={[[240, 124], [345, 124], [345, 64], [450, 64]]} variant="accent" label="mise run docs:external" at={[345, 50]} />
+  <Edge points={[[570, 84], [570, 104]]} />
+</Figure>
+
+The build does not use the network. It gives the same result until you write the copy again.
+
+## Procedure
+
+1. Add the other site to `external` in `docs/site.yaml`.
+
+   ```yaml
+   external:
+     - name: lab
+       url: https://lab.platform-kit.org
+       file: src/data/external/lab.json
+   ```
+
+2. Run `mise run docs:external`. The task gets `xref.json` from the address and writes the copy.
+3. Write the link in a page, as you do for a page of this site: `[](lab:up)`.
+4. Run `mise run docs:check`.
+5. Commit `docs/site.yaml` and the copy.
+
+## Use a build that is not published
+
+The other site is possibly not published, or you changed it on your computer. Then give the task a file in the place of the address.
+The name of the variable has the name of the site in capital letters.
+
+```sh
+PK_DOCS_EXTERNAL_LAB=../../lab/docs/dist/xref.json mise run docs:external
+```
+
+## Rules
+
+- An id belongs to one site. The build fails when this site and another site have the same id.
+- The text of an empty link is the text that the other site shows for the id.
+- With `glossary: true`, the glossary terms of the other site link from the pages of this site too.
+
+<Callout type="caution">
+Run `mise run docs:external` again after the other site renames a page. The copy is old until then, and a link can go to an address that has no page.
+</Callout>

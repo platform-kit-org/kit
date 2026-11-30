@@ -1,0 +1,62 @@
+---
+title: Add the harness to a repository
+description: Give a repository the common files of platform-kit and the structure check.
+type: howto
+xref: { cat: howto, id: harness }
+sidebar:
+  order: 3
+---
+
+import Callout from '@platform-kit/docs/components/Callout.astro';
+
+The harness is a set of files that is the same in each repository. [](ref:harness) lists them.
+
+## A new repository
+
+1. Get kit at the commit that you want to use.
+
+   ```sh
+   git clone https://github.com/platform-kit-org/kit ../kit
+   ```
+
+2. Run the harness in the root of the new repository. Give the name of the component.
+
+   ```sh
+   ../kit/harness/sync.sh init pk-example
+   ```
+
+   The script copies the template files that the repository does not have. Then it writes kit.ref and copies the common files.
+
+3. Edit `README.md`, `AGENTS.md`, `SECURITY.md` and `mise.toml`. These files belong to the repository.
+4. Run `mise trust`.
+5. Run `mise run kit:check`.
+
+## A repository that has files
+
+1. Do the procedure for a new repository. The script does not change a file that is there.
+2. Add the two marker lines to `AGENTS.md` at the place for the common rules.
+
+   ```md
+   <!-- kit:begin agents -->
+   <!-- kit:end agents -->
+   ```
+
+3. Add the two marker lines to `CONTRIBUTING.md` at the place for the commit rules.
+
+   ```md
+   <!-- kit:begin commits -->
+   <!-- kit:end commits -->
+   ```
+
+4. If the repository has generated files, list them in `.claude/generated-files`. Write one glob on each line.
+5. Run `mise run kit:sync`.
+6. Run `mise run kit:check`.
+7. Move each part that `kit:check` reports to its place ([](ref:structure)).
+
+<Callout type="note">
+A task in `mise.toml` replaces a common task of the same name. Use this when a repository must do more than the common task does.
+</Callout>
+
+## Result
+
+`mise run kit:check` prints `kit: the common files and the structure are correct`. Add the task to the CI of the repository.

@@ -1,20 +1,43 @@
-# The documentation site (docs/): build and check it on every pull request that
-# touches it, and deploy it to GitHub Pages from the main branch only.
+# A documentation site (docs/): build and check it, and deploy it to GitHub
+# Pages from the main branch.
 #
-# The jobs run the same `mise run` tasks a person runs locally, with the node
-# version pinned in mise.toml. Actions are pinned to a commit; the tag is in the
+# This workflow has two uses. kit runs it for its own site. Each other
+# repository with a site calls it, so each site has the same steps:
+#
+#   jobs:
+#     docs:
+#       uses: platform-kit-org/kit/.github/workflows/docs.yml@<commit of kit.ref>
+#       permissions:
+#         contents: read
+#         pages: write
+#         id-token: write
+#
+# The jobs run the same `mise run` tasks a person runs locally, with the tool
+# versions that mise pins. Actions are pinned to a commit; the tag is in the
 # comment next to it.
 #
-# One-time setup in the repository settings: Pages -> Source "GitHub Actions";
-# Environments -> github-pages -> allow the branch main; Custom domain metal.platform-kit.org.
+# One-time setup in the settings of a repository that deploys: Pages -> Source
+# "GitHub Actions"; Environments -> github-pages -> allow the branch main;
+# Custom domain. kit does not deploy until the variable PK_DOCS_DEPLOY is
+# "true" (Settings -> Secrets and variables -> Actions -> Variables).
 name: docs
 
 on:
+  workflow_call:
+    inputs:
+      deploy:
+        description: Deploy the site to GitHub Pages on a push to main.
+        type: boolean
+        default: true
+      tools:
+        description: The mise tools that the build needs.
+        type: string
+        default: node vale
   push:
     branches: [main]
-    paths: [docs/**, metal/api/**, metal/config/**, metal/cmd/pk-metal/**, mise.toml, .github/workflows/docs.yml]
+    paths: [docs/**, docs-system/**, harness/docs/**, package.json, mise.toml, .config/mise/**, .github/workflows/docs.yml]
   pull_request:
-    paths: [docs/**, metal/api/**, metal/config/**, metal/cmd/pk-metal/**, mise.toml, .github/workflows/docs.yml]
+    paths: [docs/**, docs-system/**, harness/docs/**, package.json, mise.toml, .config/mise/**, .github/workflows/docs.yml]
   workflow_dispatch:
 
 permissions:
@@ -29,13 +52,15 @@ jobs:
     name: build and check
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      deploy: ${{ steps.deploy.outputs.deploy }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # "last updated" dates come from git
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
-          install_args: node vale yq # the site needs node; the STE lint needs vale and yq
+          install_args: ${{ inputs.tools || 'node vale' }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
@@ -43,13 +68,19 @@ jobs:
           restore-keys: npm-${{ runner.os }}-
       - name: Build and check the site
         run: mise run docs:check
-      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      # A called workflow deploys unless the caller says no. kit, which runs
+      # this file directly, deploys when its variable says yes.
+      - id: deploy
+        env:
+          DEPLOY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (inputs.deploy || vars.PK_DOCS_DEPLOY == 'true') }}
+        run: echo "deploy=$DEPLOY" >> "$GITHUB_OUTPUT"
+      - if: steps.deploy.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: docs/dist
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: needs.build.outputs.deploy == 'true'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

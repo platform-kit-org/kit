@@ -1,13 +1,16 @@
 // Package bmc is the hardware seam: reconcilers and the CLI depend on Client,
-// never on a Redfish library or a vendor dialect. Production speaks gofish; tests and
-// the dev environment speak the sim — both are exercised by the same bmctest conformance
-// suite, so the sim's fidelity is itself under test.
+// never on a Redfish library or a vendor dialect. Production speaks Redfish through
+// the client of the metal module; tests and the lab speak the simulator of the lab
+// module. The conformance suite of the lab module (bmctest) runs against both, so
+// the fidelity of the simulator is itself under test. This package holds only the
+// types that the two sides share, and it imports the standard library only.
 //
 // Vendor asymmetries live in DATA (Capabilities, discovered per endpoint), not in types:
 // Supermicro X12 exposes the DMTF InsertMedia action; Huawei iBMC exposes only the OEM
 // #VirtualMedia.VmmControl and returns 202 + a task URI. The serial anchors differ too —
 // Huawei's ComputerSystem carries the chassis serial, Supermicro's carries none (the board
-// serial lives on the Chassis resource); identity normalization over these anchors lives in internal/identity.
+// serial lives on the Chassis resource); the metal module normalizes the identity over
+// these anchors.
 package bmc
 
 import (

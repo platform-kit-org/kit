@@ -63,6 +63,12 @@ const schema = z
     external: z
       .array(z.object({ name: z.string().regex(/^[a-z0-9-]+$/), url: z.string().url(), file: z.string(), glossary: z.boolean().default(false) }).strict())
       .default([]),
+    /**
+     * Old paths of pages that are now on another site, each with the new address.
+     * The site makes a redirect from each. A page of this site that was renamed
+     * uses `redirectFrom` in its frontmatter.
+     */
+    moved: z.record(page, z.string().url()).default({}),
     /** The pages of mise run docs:shots. */
     shots: z.array(page.or(z.literal(''))).default(['']),
   })

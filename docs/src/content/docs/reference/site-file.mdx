@@ -52,6 +52,7 @@ tabs:
 | `backlinks` | No | Link rules for the pages of a type. See [Link rules](#link-rules). |
 | `orphans` | No | `false` removes the rule that each page with an id has a link from another page. |
 | `external` | No | The other sites that pages link to ([](howto:link-between-sites)). |
+| `moved` | No | The old paths of pages that are now on another site. See [Moved pages](#moved-pages). |
 | `shots` | No | The pages of `mise run docs:shots`. |
 
 ## Sidebar
@@ -99,6 +100,19 @@ backlinks:
 ```
 
 `mise run docs:links` fails on a page that breaks its rule, and prints the text of `what`.
+
+## Moved pages
+
+`moved` has the old path of each page that is now on the site of another component, and the new address of the page.
+The site makes a redirect from the old path, so that old links and bookmarks work.
+
+```yaml
+moved:
+  reference/lab/: https://lab.platform-kit.org/reference/
+  reference/lab/tasks/: https://lab.platform-kit.org/reference/tasks/
+```
+
+The build fails when the site has a page at the old path. A page that has a new path on this site uses `redirectFrom` in its frontmatter.
 
 ## Values from the environment
 

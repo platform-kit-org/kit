@@ -52,8 +52,9 @@ export function defineSite({ overrides = {}, css = [], starlight: more = {}, ast
   return defineConfig({
     site,
     base: base || '/',
-    // Old paths of renamed pages (`redirectFrom` frontmatter), so old links and bookmarks work.
-    redirects: loadRedirects(base),
+    // Old paths of renamed pages (`redirectFrom` frontmatter) and of pages that are now
+    // on another site (`moved` in site.yaml), so old links and bookmarks work.
+    redirects: loadRedirects(base, config.moved),
     markdown: {
       processor: satteri({
         hastPlugins: [xref({ base }), glossary({ base }), baseLinks({ base })],

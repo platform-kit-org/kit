@@ -59,18 +59,28 @@ export function anchorsOf(page) {
 }
 
 /**
- * The redirects of renamed pages (`redirectFrom` frontmatter), as Astro's `redirects`
- * option. Astro adds the base to the source path, not to the destination.
+ * The redirects, as Astro's `redirects` option: the old paths of renamed pages
+ * (`redirectFrom` frontmatter), and the old paths of pages that are now on another
+ * site (`moved` in site.yaml). Astro adds the base to the source path, not to the
+ * destination.
  */
-export function loadRedirects(base) {
+export function loadRedirects(base, moved = {}) {
   const b = base.replace(/\/$/, '');
   const out = {};
-  for (const p of loadPages()) {
+  const pages = loadPages();
+  for (const p of pages) {
     for (const from of p.data.redirectFrom ?? []) {
       const key = `/${String(from).replace(/^\/|\/$/g, '')}/`;
       if (out[key]) throw new Error(`redirects: ${key} is in ${p.file} and in another page`);
       out[key] = `${b}/${p.slug}`;
     }
+  }
+  const slugs = new Set(pages.map((p) => `/${p.slug}`.replace(/\/?$/, '/')));
+  for (const [from, to] of Object.entries(moved)) {
+    const key = `/${from}`;
+    if (out[key]) throw new Error(`redirects: ${key} is in moved of site.yaml and in the redirectFrom of a page`);
+    if (slugs.has(key)) throw new Error(`redirects: ${key} is in moved of site.yaml, but the site has a page at this path`);
+    out[key] = to;
   }
   return out;
 }

@@ -1,0 +1,37 @@
+## The common files
+
+Some files of this repository come from
+[platform-kit-org/kit](https://github.com/platform-kit-org/kit): the agent
+hooks, the lint settings, the common tasks and this section.
+`.claude/kit-files` lists them. Do not change them here: the hook in
+`.claude/settings.json` refuses such an edit, and `mise run kit:check` fails
+in CI. Change the file in kit (`harness/`). Then run
+`mise run kit:update <commit>` here.
+
+| Task | When |
+| --- | --- |
+| `mise run kit:check` | Before each commit. It checks the common files and the structure of the repository. |
+| `mise run kit:sync` | After a change of `kit.ref`. It copies the common files again. |
+| `mise run kit:update <commit>` | To take a newer commit of kit. It changes `kit.ref`, `go.mod`, the docs package and the workflows together. |
+
+Each repository has the same structure. A Go module is at the repository
+root. A documentation site is in `docs/`. Each other part has one folder at
+the root.
+
+## How to prove a fix
+
+1. Write the test first. It must fail on the code without the fix, for the
+   reason that the fix removes. Revert the fix once, run the test, and see it
+   fail; then restore the fix.
+2. A test that passes either way proves nothing. A check that waits for a
+   later read-back can hide an error of an earlier step.
+
+## Writing
+
+- Pages and commit bodies use ASD-STE100 rules: short sentences, one
+  instruction for each step, the words of the STE style of the docs system.
+  Vale checks the pages (`mise run docs:lint`); an error fails CI.
+- Commits: Conventional Commits, one logical change for each commit, a body
+  of short bullets that says what was wrong and what changed.
+- A commit message has no temporary or local context: no link to a chat, a
+  session or a work folder.

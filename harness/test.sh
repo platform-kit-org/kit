@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Tests of the harness (mise run harness:test). Each case runs sync.sh on a
+# scratch repository, and says what it expects.
+set -euo pipefail
+
+harness=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+failed=0
+ref=0123456789abcdef0123456789abcdef01234567
+
+# new <name>: a scratch repository with the template, at the test commit of kit.
+new() {
+  mkdir -p "$tmp/$1"
+  cd "$tmp/$1"
+  git init -q .
+  "$harness/sync.sh" init pk-test >/dev/null
+  grep -qE '^[0-9a-f]{40}$' kit.ref || { echo "FAIL  init wrote no commit into kit.ref"; failed=1; }
+  echo "$ref" >kit.ref
+  git add -A
+}
+
+# passes <what>: check must succeed.
+passes() {
+  git add -A
+  if out=$("$harness/sync.sh" check 2>&1); then
+    echo "ok    $1"
+  else
+    echo "FAIL  $1: check failed:"
+    echo "$out" | sed 's/^/        /'
+    failed=1
+  fi
+}
+
+# finds <what> <text>: check must fail with <text> in its output.
+finds() {
+  git add -A
+  if out=$("$harness/sync.sh" check 2>&1); then
+    echo "FAIL  $1: check passed"
+    failed=1
+  elif ! grep -qF -- "$2" <<<"$out"; then
+    echo "FAIL  $1: no '$2' in:"
+    echo "$out" | sed 's/^/        /'
+    failed=1
+  else
+    echo "ok    $1"
+  fi
+}
+
+new plain
+passes "a new repository from the template is correct"
+[ ! -e .golangci.yml ] || { echo "FAIL  a repository without go.mod got the Go files"; failed=1; }
+
+echo "# changed" >>.claude/hooks/format-go.sh
+finds "a changed common file" ".claude/hooks/format-go.sh is not the file of kit"
+"$harness/sync.sh" sync
+passes "sync restores a changed common file"
+
+sed -i 's/^## Writing$/## Writing rules/' AGENTS.md
+finds "a changed block" "AGENTS.md: the block kit:agents is not the text of kit"
+"$harness/sync.sh" sync
+passes "sync restores a changed block"
+grep -q '^## Rules of this repository$' AGENTS.md || { echo "FAIL  sync changed the text outside the block"; failed=1; }
+
+sed -i '/kit:begin commits/d' CONTRIBUTING.md
+finds "a file without its block" "CONTRIBUTING.md has no block kit:commits"
+
+new go
+printf 'module github.com/platform-kit-org/test\n\ngo 1.26\n' >go.mod
+"$harness/sync.sh" sync
+[ -f .golangci.yml ] || { echo "FAIL  a repository with go.mod did not get .golangci.yml"; failed=1; }
+passes "a repository with a Go module"
+rm go.mod
+"$harness/sync.sh" sync
+[ ! -e .golangci.yml ] || { echo "FAIL  sync left .golangci.yml after go.mod went away"; failed=1; }
+passes "sync removes the files of a part that went away"
+
+new nested
+mkdir -p tool && printf 'module github.com/platform-kit-org/test/tool\n' >tool/go.mod
+finds "a Go module below the root" "tool/go.mod: a Go module is at the repository root"
+
+new path
+printf 'module github.com/someone/test\n' >go.mod
+"$harness/sync.sh" sync
+finds "a module path of another owner" "the module path is github.com/platform-kit-org/<repository>"
+
+new pins
+printf 'module github.com/platform-kit-org/test\n\nrequire github.com/platform-kit-org/kit v0.0.0-20261130120000-aaaaaaaaaaaa\n' >go.mod
+"$harness/sync.sh" sync
+finds "go.mod at another commit of kit" "go.mod: github.com/platform-kit-org/kit is at"
+printf 'module github.com/platform-kit-org/test\n\nrequire github.com/platform-kit-org/kit v0.0.0-20261130120000-%s\n' "${ref:0:12}" >go.mod
+passes "go.mod at the commit of kit.ref"
+printf '      - uses: platform-kit-org/kit/.github/actions/setup@%s\n' "$(printf 'b%.0s' {1..40})" >>.github/workflows/ci.yml
+finds "a workflow at another commit of kit" ".github/workflows/ci.yml"
+
+new docs
+mkdir -p docs
+finds "a site without its files" "docs/site.yaml is missing"
+
+new missing
+rm SECURITY.md
+finds "a missing common document" "SECURITY.md is missing"
+
+# The hook that refuses an edit of a common or a generated file.
+new hook
+printf 'message: run the generator.
+out/*.json
+' >.claude/generated-files
+# refuses <what> <path> <text>: the hook must refuse an edit of <path> with <text>.
+refuses() {
+  if out=$(printf '{"tool_input":{"file_path":"%s"}}' "$PWD/$2" | CLAUDE_PROJECT_DIR=$PWD .claude/hooks/generated-files.sh 2>&1); then
+    echo "FAIL  $1: the hook allowed the edit"
+    failed=1
+  elif ! grep -qF -- "$3" <<<"$out"; then
+    echo "FAIL  $1: no '$3' in: $out"
+    failed=1
+  else
+    echo "ok    $1"
+  fi
+}
+if command -v jq >/dev/null; then
+  refuses "the hook refuses an edit of a common file" CLAUDE.md "comes from platform-kit-org/kit"
+  refuses "the hook refuses an edit of a generated file" out/a.json "is generated: run the generator."
+  if printf '{"tool_input":{"file_path":"%s"}}' "$PWD/README.md" | CLAUDE_PROJECT_DIR=$PWD .claude/hooks/generated-files.sh; then
+    echo "ok    the hook allows an edit of a file of the repository"
+  else
+    echo "FAIL  the hook refused an edit of README.md"
+    failed=1
+  fi
+else
+  echo "skip  the hook cases need jq"
+fi
+
+if [ "$failed" -ne 0 ]; then
+  echo "harness:test: failed" >&2
+  exit 1
+fi
+echo "harness:test: all cases passed"

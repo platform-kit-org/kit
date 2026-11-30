@@ -1,0 +1,20 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+import { config } from '../../../scripts/site.mjs';
+import CategoryStyles from '../CategoryStyles.astro';
+
+// One-word titles (Host, Asset) are hard to tell apart in search results and tabs:
+// a page of a type with `title` in site.yaml (a kind, a controller) adds its type to
+// the <title>.
+const route = Astro.locals.starlightRoute;
+const label = config.types[(route.entry.data as { type?: string }).type ?? '']?.title;
+const title = route.head.find((h) => h.tag === 'title');
+// A title that names its type already ("Host controller", "Kinds") stays as it is.
+if (label && title && !route.entry.data.title.toLowerCase().includes(label.toLowerCase())) {
+  const page = route.entry.data.title;
+  title.content = title.content?.replace(page, `${page} · ${label}`);
+}
+---
+
+<Default />
+<CategoryStyles />

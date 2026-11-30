@@ -1,0 +1,33 @@
+---
+// The landing hero: the kicker of site.yaml, the name, one claim and the actions of the
+// `hero` frontmatter. A site that shows more on its landing page gives its own
+// component (`overrides.Hero` of defineSite).
+import { loadRegistry } from '../../../scripts/registry.mjs';
+import { config } from '../../../scripts/site.mjs';
+import { byScheme } from '../../data/categories.mjs';
+
+const { hero, title: pageTitle } = Astro.locals.starlightRoute.entry.data as any;
+const title = hero.title ?? pageTitle;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// Actions use category links (`tut:lab-first-cluster`), like the text.
+const registry = loadRegistry(base);
+const href = (link: string) => {
+  const m = /^([a-z]+):(.+)$/.exec(link);
+  const e = m && byScheme.has(m[1]) ? registry.get(`${byScheme.get(m[1]).id}:${m[2]}`) : undefined;
+  if (m && byScheme.has(m[1]) && !e) throw new Error(`hero: unknown id "${link}"`);
+  return e ? e.href : link;
+};
+---
+
+<section class="pk-hero pk-hero-plain not-content">
+  <div class="pk-hero-text">
+    {config.kicker && <p class="pk-hero-kicker">{config.kicker}</p>}
+    <h1 class="pk-hero-title" id="_top">{title}</h1>
+    <p class="pk-hero-tagline">{hero.tagline}</p>
+    <div class="pk-hero-actions">
+      {hero.actions?.map((a: any) => (
+        <a class:list={['pk-btn', { 'pk-btn-primary': a.variant === 'primary' }]} href={href(a.link)}>{a.text}</a>
+      ))}
+    </div>
+  </div>
+</section>

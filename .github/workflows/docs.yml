@@ -18,8 +18,7 @@
 #
 # One-time setup in the settings of a repository that deploys: Pages -> Source
 # "GitHub Actions"; Environments -> github-pages -> allow the branch main;
-# Custom domain. kit does not deploy until the variable PK_DOCS_DEPLOY is
-# "true" (Settings -> Secrets and variables -> Actions -> Variables).
+# Custom domain.
 name: docs
 
 on:
@@ -68,11 +67,12 @@ jobs:
           restore-keys: npm-${{ runner.os }}-
       - name: Build and check the site
         run: mise run docs:check
-      # A called workflow deploys unless the caller says no. kit, which runs
-      # this file directly, deploys when its variable says yes.
+      # Each site deploys unless a caller says no. kit runs this file directly,
+      # so it has no input: toJSON gives 'null' then, and 'false' only for a
+      # caller that sets deploy to false.
       - id: deploy
         env:
-          DEPLOY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (inputs.deploy || vars.PK_DOCS_DEPLOY == 'true') }}
+          DEPLOY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && toJSON(inputs.deploy) != 'false' }}
         run: echo "deploy=$DEPLOY" >> "$GITHUB_OUTPUT"
       - if: steps.deploy.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

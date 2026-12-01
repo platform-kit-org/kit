@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kit.platform-kit.org/schemas/release.schema.json",
+  "title": "release.json",
+  "description": "The index of one release of a component of platform-kit. The release workflow of kit writes it as <component>_<number>_release.json. The page reference/release-files of kit describes each field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "component", "repository", "version", "number", "prerelease", "first", "previous", "date", "commit", "summary", "notes", "history", "build", "dependencies", "assets", "evidence", "image", "package"],
+  "properties": {
+    "format": { "const": 1, "description": "The version of this format." },
+    "component": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The name of the component, for example pk-metal. The names of the files start with it." },
+    "repository": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "description": "The GitHub repository, for example platform-kit-org/metal." },
+    "version": { "$ref": "#/$defs/version", "description": "The tag of the release, for example v0.2.0." },
+    "number": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$", "description": "The version without the prefix v. The file names use it." },
+    "prerelease": { "type": "boolean" },
+    "first": { "type": "boolean", "description": "True for the first release of the component." },
+    "previous": { "anyOf": [{ "$ref": "#/$defs/version" }, { "const": "" }], "description": "The tag of the release before, or empty." },
+    "date": { "type": "string", "format": "date-time", "description": "The time when the workflow made the files, in UTC." },
+    "commit": { "$ref": "#/$defs/commit", "description": "The commit of the tag." },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 200, "description": "The summary line: the description of the notes file." },
+    "notes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "url", "markdown", "sections", "security", "steps", "words"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^docs/src/content/docs/project/releases/v[^/]+\\.md$" },
+        "url": { "anyOf": [{ "$ref": "#/$defs/url" }, { "const": "" }], "description": "The page of the notes on the site of the component, or empty without a site." },
+        "markdown": { "type": "string", "minLength": 1, "description": "The body of the notes, without the front matter. It is the body of the GitHub release." },
+        "sections": { "type": "array", "items": { "type": "string" }, "description": "The level-2 headings, in order." },
+        "security": { "type": "boolean", "description": "True when the notes have a Security section." },
+        "steps": { "type": "array", "items": { "type": "string" }, "maxItems": 5, "description": "The actions of the section Before you upgrade, as Markdown." },
+        "words": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "history": { "$ref": "#/$defs/url", "description": "The full history on GitHub: the compare view, or the commits of a first release." },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["go", "kit", "workflow", "run", "snapshot"],
+      "properties": {
+        "go": { "type": "string", "pattern": "^(go[0-9][0-9a-z.]*)?$", "description": "The Go release of the build, or empty for a release without programs." },
+        "kit": { "$ref": "#/$defs/commit", "description": "The commit of platform-kit-org/kit." },
+        "workflow": { "type": "string", "description": "The workflow that made the files." },
+        "run": { "anyOf": [{ "$ref": "#/$defs/url" }, { "const": "" }], "description": "The workflow run, or empty for a snapshot." },
+        "snapshot": { "type": "boolean", "description": "True when the files come from a snapshot. A snapshot is never published." }
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "description": "The Go modules of platform-kit in go.mod.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["module", "version", "commit"],
+        "properties": {
+          "module": { "type": "string", "pattern": "^github\\.com/platform-kit-org/[a-z0-9-]+$" },
+          "version": { "type": "string", "pattern": "^v[0-9]" },
+          "commit": { "type": "string", "pattern": "^([0-9a-f]{12})?$", "description": "The commit of a pseudo-version, or empty for a tag." }
+        }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "kind", "url"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*_[0-9][^/]*$" },
+          "kind": { "enum": ["archive", "sbom-spdx", "sbom-cyclonedx", "source", "openvex", "manifest", "index", "checksums", "signature", "provenance", "sbom-attestations"] },
+          "os": { "enum": ["linux"] },
+          "arch": { "enum": ["amd64", "arm64"] },
+          "size": { "type": "integer", "minimum": 0 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "url": { "$ref": "#/$defs/url" }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checksums", "signature", "provenance", "sboms", "sbom_attestations", "openvex"],
+      "properties": {
+        "checksums": { "type": "string", "minLength": 1 },
+        "signature": { "type": "string", "minLength": 1 },
+        "provenance": { "type": "string", "minLength": 1 },
+        "sboms": { "type": "array", "items": { "type": "string" } },
+        "sbom_attestations": { "type": "string" },
+        "openvex": { "type": "string" }
+      }
+    },
+    "image": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "digest", "tag", "platforms"],
+          "properties": {
+            "name": { "type": "string", "pattern": "^ghcr\\.io/[a-z0-9-]+/[a-z0-9._/-]+$" },
+            "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+            "tag": { "$ref": "#/$defs/version" },
+            "platforms": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^linux/(amd64|arm64)$" } }
+          }
+        }
+      ]
+    },
+    "package": {
+      "description": "The relations of packaging.yaml, or null when the component has no package.",
+      "oneOf": [{ "type": "null" }, { "$ref": "https://kit.platform-kit.org/schemas/packaging.schema.json" }]
+    }
+  },
+  "$defs": {
+    "version": { "type": "string", "pattern": "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$" },
+    "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "url": { "type": "string", "format": "uri", "pattern": "^https://" }
+  }
+}

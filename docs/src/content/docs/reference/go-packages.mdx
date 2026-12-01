@@ -6,13 +6,15 @@ xref: { cat: ref, id: go-packages }
 ---
 
 The module `github.com/platform-kit-org/kit` holds the Go packages that more than one component imports.
-It is small on purpose. The packages import only the standard library, and `testpki` also imports testify.
+It is small on purpose. `bmc`, `poll` and `testpki` import only the standard library, and `testpki` also imports testify.
+`release` also imports a YAML parser and a JSON Schema validator. No component imports it into a program.
 
 | Package | What it is | Who imports it |
 | --- | --- | --- |
 | `kit/bmc` | The port between a component and the BMC of a server: the interface `Client` and its data types. | The Redfish client and the controllers of metal. The simulator and the conformance checks of lab. |
 | `kit/poll` | A wait loop: call a function again, with a pause, until it reports done or the context ends. | metal and lab. |
 | `kit/testpki` | Certificates for tests: a CA that signs requests, and self-signed certificates. | Tests only. |
+| `kit/release` | The contract of a release: the version rules, the notes file, the file names, `release.json` and `packaging.yaml` with their schemas. | The command `pk-kit` of kit. The program of the site. |
 
 ## bmc
 
@@ -54,6 +56,24 @@ cert, key := testpki.SelfSigned(t, "bmc.example", nil, []net.IP{net.ParseIP("192
 ```
 
 Each certificate is valid from one hour before the present time, so a difference between two clocks does not break a test.
+
+## release
+
+```go
+import "github.com/platform-kit-org/kit/release"
+
+data, err := os.ReadFile("pk-metal_0.2.0_release.json")
+if err != nil {
+	return err
+}
+if err := release.ValidateIndexJSON(data); err != nil {
+	return err
+}
+var idx release.Index
+err = json.Unmarshal(data, &idx)
+```
+
+`release.ParseVersion` and `Version.Compare` order versions by SemVer. `release.Names` gives the name of each file of a release ([](ref:release-files)).
 
 ## Use the module
 

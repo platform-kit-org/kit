@@ -29,6 +29,7 @@ Run tasks from the repository root.
 | `bmc`, `poll` and `testpki` import the standard library only (`testpki` also testify). | The lab module and the metal module import them. A dependency here becomes a dependency of both. |
 | A change to the docs system keeps the output of the other sites, or the pull request says what changes. | The sites take the change with the next `kit:update`. Nobody reads each page again. |
 | A new common file gets a line in the page `reference/harness`. | The page is the list that people read. |
+| The names of the release files, `release.json` and `packaging.yaml` are a contract with the site. A change that a reader of the old format cannot read has `!` in its commit type and a new `format` in `release.json`. The schemas in `release/schema` and their copies in `docs/public/schemas` are the same (`TestTheSiteServesTheSchemas`). | The site reads the files of each release of each component. |
 
 <!-- kit:begin agents -->
 ## The common files

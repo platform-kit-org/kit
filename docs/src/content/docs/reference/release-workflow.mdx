@@ -126,6 +126,24 @@ The workflow runs GoReleaser with the version of the notes in `GORELEASER_CURREN
 The tools have fixed versions in [](/repo/harness/release.sh). mise installs them and checks their checksums and attestations.
 `PK_TOOLS=path` takes the tools on `PATH` instead, and `PK_VULNDB` names a copy of the Go vulnerability database.
 
+## The contract surfaces
+
+`.claude/release-surfaces` names the parts of a repository that other people use: the API, the commands, the files.
+The release skill compares each one between the last tag and the commit of the release.
+A repository with a caller of the release workflow must have the file. `mise run kit:check` checks it.
+
+```text
+# One surface on each line.
+CRDs: config/crd/*.yaml
+RBAC: config/rbac/*.yaml
+Command tree: $ go run ./cmd/pk-metal __docs
+```
+
+| Line | Meaning |
+| --- | --- |
+| `<name>: <glob> [<glob>...]` | Files of the repository. Each glob must match a file. The skill reads their diff. |
+| `<name>: $ <command>` | The output of a command. The skill runs it at the two commits and compares the output. |
+
 ## The settings of the owner
 
 A repository with releases needs these settings. A person with the rights of an owner makes them.

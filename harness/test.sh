@@ -117,6 +117,23 @@ printf 'module github.com/platform-kit-org/test\n\nrequire github.com/platform-k
 finds "go.mod at a tag that does not exist" "is at v0.3.0, not at the commit of kit.ref"
 unset PK_KIT_REMOTE
 
+# A repository with a release workflow names its contract surfaces.
+new surfaces
+mkdir -p .github/workflows contract
+printf '# A caller has these lines:\n#   uses: platform-kit-org/kit/.github/workflows/release.yml@%s\n' "$ref" >.github/workflows/release.yml
+passes "a comment that names the release workflow"
+printf 'jobs:\n  release:\n    uses: platform-kit-org/kit/.github/workflows/release.yml@%s\n' "$ref" >.github/workflows/release.yml
+printf 'kind: CustomResourceDefinition\n' >contract/host.yaml
+finds "a release workflow without .claude/release-surfaces" ".claude/release-surfaces is missing"
+printf '# The contract surfaces.\nCRDs: contract/*.yaml\nCommand tree: $ go run ./cmd/pk-test __docs\n' >.claude/release-surfaces
+passes "a release workflow with .claude/release-surfaces"
+printf 'CRDs: contract/*.yaml\nCRDs: contract/*.yml\n' >.claude/release-surfaces
+finds "a name two times" "the name 'CRDs' is there two times"
+printf 'CRDs: contract/*.json\n' >.claude/release-surfaces
+finds "a glob that matches no file" "no file of the repository matches 'contract/*.json'"
+printf 'contract/*.yaml\n' >.claude/release-surfaces
+finds "a line without a name" "is not '<name>: <glob>...'"
+
 new docs
 mkdir -p docs
 finds "a site without its files" "docs/site.yaml is missing"

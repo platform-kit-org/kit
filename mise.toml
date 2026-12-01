@@ -16,6 +16,10 @@ run = "go test ./..."
 description = "Run the harness on scratch repositories: init, sync, check, and the failures that check must find"
 run = "harness/test.sh"
 
+[tasks."release:test"]
+description = "Make a snapshot of a component with a program and of a component with notes only, and check the files (needs GoReleaser, syft and govulncheck through mise)"
+run = "harness/release-test.sh"
+
 # The site of kit uses the docs system of this repository as a copy in
 # docs/node_modules. Always install, so that the copy is the current one.
 [tasks."docs:install"]

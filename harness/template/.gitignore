@@ -9,5 +9,6 @@ mise.local.toml
 bin/
 docs/node_modules/
 docs/dist/
+/dist/
 docs/.astro/
 docs/.shots/

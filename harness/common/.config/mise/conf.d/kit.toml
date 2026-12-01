@@ -45,3 +45,11 @@ else
 fi
 echo "lint:actions: clean"
 '''
+
+[tasks."release:snapshot"]
+description = "Make all files of a release in dist/, with no signature and no upload: mise run release:snapshot [<version>]"
+run = ".config/mise/kit.sh release snapshot"
+
+[tasks."release:notes"]
+description = "Check the notes files (docs/src/content/docs/project/releases/) against the writer rules of the release skill"
+run = ".config/mise/kit.sh release lint-notes"

@@ -8,5 +8,6 @@
 mise.local.toml
 node_modules/
 docs/dist/
+/dist/
 docs/.astro/
 docs/.shots/

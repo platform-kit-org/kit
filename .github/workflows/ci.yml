@@ -59,3 +59,19 @@ jobs:
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }} # mise checks the attestations of the tools
         run: mise run lint:actions
+
+  # A snapshot of a component with a program, built with the settings of
+  # harness/goreleaser.example.yaml and the tools at the versions of
+  # harness/release.sh.
+  release:
+    name: release snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run release:test
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }} # mise checks the attestations of the tools

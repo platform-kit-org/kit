@@ -28,7 +28,7 @@ Each file goes to the same path in the repository, byte for byte.
 | `.claude/hooks/generated-files.sh` | common | Refuses an edit of a generated file or of a common file. |
 | `.claude/hooks/format-go.sh` | common | Formats a Go file after an edit. |
 | `.config/mise/kit.sh` | common | Gets kit at the commit of kit.ref and runs its harness. |
-| `.config/mise/conf.d/kit.toml` | common | The tasks `kit:sync`, `kit:check`, `kit:update`, `lint:shell` and `lint:actions`. |
+| `.config/mise/conf.d/kit.toml` | common | The tasks `kit:sync`, `kit:check`, `kit:update`, `lint:shell`, `lint:actions`, `release:snapshot` and `release:notes`. |
 | `.github/zizmor.yml` | common | The settings of zizmor for the task `lint:actions`. |
 | `.golangci.yml` | go | The settings of golangci-lint. |
 | `.config/mise/conf.d/kit-go.toml` | go | The Go tools. The tasks `lint:go` and `lint:vuln`. |
@@ -47,6 +47,7 @@ The harness reads these files but does not write them.
 | --- | --- |
 | kit.ref | The commit of kit ([](howto:update-kit)). |
 | `.claude/generated-files` | The generated files of the repository, one glob on each line. A line `message: <text>` says what to do in the place of an edit. |
+| `packaging.yaml` | What the package of the component needs ([](ref:release-files)). |
 | `mise.toml` | The tools and tasks of the repository. A tool or a task here replaces a common one of the same name. |
 | `docs/styles/config/vocabularies/Site/` | The word list of the site for Vale. |
 

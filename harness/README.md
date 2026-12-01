@@ -5,7 +5,7 @@ from kit, and the check of the structure that each repository follows.
 
 | Folder or file | What it is |
 | --- | --- |
-| `common/` | Files of each repository: the license, `CLAUDE.md`, the agent hooks and their settings, the tasks `kit:*` and `lint:shell`. |
+| `common/` | Files of each repository: the license, `CLAUDE.md`, the agent hooks and their settings, the settings of zizmor, the tasks `kit:*`, `lint:shell` and `lint:actions`. |
 | `go/` | Files of a repository with a Go module: `.golangci.yml`, the Go tools, the tasks `lint:go` and `lint:vuln`. |
 | `docs/` | Files of a repository with a site: the Vale and TypeScript settings, the icon, the Node and Vale tools, the tasks `docs:*`. |
 | `blocks/` | Text for a file that the repository owns: `agents.md` for `AGENTS.md`, `commits.md` for `CONTRIBUTING.md`. The text goes between the lines `<!-- kit:begin <name> -->` and `<!-- kit:end <name> -->`. |

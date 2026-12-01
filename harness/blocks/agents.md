@@ -13,6 +13,7 @@ in CI. Change the file in kit (`harness/`). Then run
 | `mise run kit:check` | Before each commit. It checks the common files and the structure of the repository. |
 | `mise run kit:sync` | After a change of `kit.ref`. It copies the common files again. |
 | `mise run kit:update <commit>` | To take a newer commit of kit. It changes `kit.ref`, `go.mod`, the docs package and the workflows together. |
+| `mise run lint:actions` | After a change to `.github/`. It runs actionlint and zizmor. |
 
 Each repository has the same structure. A Go module is at the repository
 root. A documentation site is in `docs/`. Each other part has one folder at

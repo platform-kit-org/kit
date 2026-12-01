@@ -5,3 +5,6 @@ updates:
     directories: ["/", "/.github/actions/*"]
     schedule:
       interval: weekly
+    # A new version waits a week: a bad release is often withdrawn in that time.
+    cooldown:
+      default-days: 7

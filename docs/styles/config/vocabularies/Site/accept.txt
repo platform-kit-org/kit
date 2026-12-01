@@ -17,3 +17,5 @@ toolchain
 codebase
 bmc
 testpki
+zizmor
+actionlint

@@ -93,6 +93,30 @@ passes "go.mod at the commit of kit.ref"
 printf '      - uses: platform-kit-org/kit/.github/actions/setup@%s\n' "$(printf 'b%.0s' {1..40})" >>.github/workflows/ci.yml
 finds "a workflow at another commit of kit" ".github/workflows/ci.yml"
 
+# A tag of kit: go get writes v0.1.0, not a pseudo-version, when the commit of
+# kit.ref has a tag. A local repository stands for platform-kit-org/kit.
+new tags
+remote=$tmp/kit-remote
+git init -q "$remote"
+git -C "$remote" -c user.name=t -c user.email=t@example.org commit -q --allow-empty -m first
+git -C "$remote" tag v0.1.0
+git -C "$remote" -c user.name=t -c user.email=t@example.org commit -q --allow-empty -m second
+git -C "$remote" -c user.name=t -c user.email=t@example.org tag -a -m "kit v0.2.0" v0.2.0
+first=$(git -C "$remote" rev-parse v0.1.0)
+second=$(git -C "$remote" rev-parse 'v0.2.0^{commit}')
+export PK_KIT_REMOTE=$remote
+echo "$first" >kit.ref
+printf 'module github.com/platform-kit-org/test\n\nrequire github.com/platform-kit-org/kit v0.1.0\n' >go.mod
+"$harness/sync.sh" sync
+passes "go.mod at a tag of the commit of kit.ref"
+echo "$second" >kit.ref
+finds "go.mod at a tag of another commit" "go.mod: github.com/platform-kit-org/kit is at v0.1.0, not at the commit of kit.ref"
+printf 'module github.com/platform-kit-org/test\n\nrequire github.com/platform-kit-org/kit v0.2.0\n' >go.mod
+passes "go.mod at an annotated tag of the commit of kit.ref"
+printf 'module github.com/platform-kit-org/test\n\nrequire github.com/platform-kit-org/kit v0.3.0\n' >go.mod
+finds "go.mod at a tag that does not exist" "is at v0.3.0, not at the commit of kit.ref"
+unset PK_KIT_REMOTE
+
 new docs
 mkdir -p docs
 finds "a site without its files" "docs/site.yaml is missing"

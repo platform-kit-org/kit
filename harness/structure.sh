@@ -39,6 +39,20 @@ if [ -d docs ]; then
   [ -d docs/src/content/docs ] || err "docs/src/content/docs is missing. The pages of the site are there."
 fi
 
+# kit_tag_commit <tag>: the commit of a tag of kit. PK_KIT_REMOTE names
+# another clone of kit, for example a mirror.
+kit_tag_commit() {
+  local out peeled direct
+  out=$(git ls-remote "${PK_KIT_REMOTE:-https://github.com/platform-kit-org/kit}" "refs/tags/$1" "refs/tags/$1^{}" 2>&1) || {
+    echo "git ls-remote: $out"
+    return 1
+  }
+  # The commit of an annotated tag is on the line that ends with ^{}.
+  peeled=$(awk -v r="refs/tags/$1^{}" '$2 == r { print $1 }' <<<"$out")
+  direct=$(awk -v r="refs/tags/$1" '$2 == r { print $1 }' <<<"$out")
+  echo "${peeled:-$direct}"
+}
+
 # One commit of kit for all that the repository takes from it.
 if ! is_kit; then
   if [ ! -f kit.ref ]; then
@@ -51,7 +65,17 @@ if ! is_kit; then
       version=$(awk '$1 == "github.com/platform-kit-org/kit" { print $2 } $2 == "github.com/platform-kit-org/kit" { print $3 }' go.mod | head -n 1)
       case "$version" in
         '' | *-"${ref:0:12}") ;;
-        *) err "go.mod: github.com/platform-kit-org/kit is at $version, not at the commit of kit.ref. $hint" ;;
+        *)
+          # A tag of kit: go get writes the tag when the commit has one.
+          tagged=
+          if [[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] && [[ ! $version =~ [0-9]{14}-[0-9a-f]{12}$ ]]; then
+            if ! tagged=$(kit_tag_commit "$version"); then
+              err "go.mod: github.com/platform-kit-org/kit is at $version, and the commit of this tag is not known ($tagged)."
+              tagged=$ref
+            fi
+          fi
+          [ "$tagged" = "$ref" ] || err "go.mod: github.com/platform-kit-org/kit is at $version, not at the commit of kit.ref. $hint"
+          ;;
       esac
     fi
     if [ -f docs/package.json ]; then

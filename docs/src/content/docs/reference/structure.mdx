@@ -37,5 +37,5 @@ Two repositories are different: `site` is the static start page of the project, 
 | `api/` is there without `cmd/` and `config/`. | An operator has its commands and its manifests. |
 | `docs/` is there without the files of a site or without `docs.yml`. | CI builds and checks each site. |
 | kit.ref does not hold a full commit id. | A short id or a branch can change its meaning. |
-| `go.mod`, `docs/package.json` or a workflow names a different commit of kit. | One commit of kit for the whole repository. |
+| `go.mod`, `docs/package.json` or a workflow names a different commit of kit. `go.mod` can name a tag of kit at the commit of kit.ref, for example `v0.1.0`. | One commit of kit for the whole repository. |
 | A common file or a block differs from kit. | You change a common file in kit. |

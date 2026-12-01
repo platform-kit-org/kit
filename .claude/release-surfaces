@@ -1,0 +1,13 @@
+# The contract surfaces of kit. The release skill compares each one between
+# the last tag and the commit of the release, and the notes name each change
+# that a repository must follow. One surface on each line:
+#   <name>: <glob> [<glob>...]   files; the skill reads their diff
+#   <name>: $ <command>          the output of a command at each commit
+Common files: harness/common/** harness/go/** harness/docs/** harness/blocks/*.md
+Structure check: harness/structure.sh harness/sync.sh
+Template of a repository: harness/template/**
+Release workflow: .github/workflows/release.yml harness/release.sh harness/goreleaser.example.yaml cmd/pk-kit/*.go
+Release files: release/schema/*.schema.json
+Docs workflow and setup action: .github/workflows/docs.yml .github/actions/setup/action.yml
+Docs system: docs-system/**
+Go API: $ for p in bmc poll testpki release; do go doc -all ./$p; done

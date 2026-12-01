@@ -8,6 +8,7 @@ Structure check: harness/structure.sh harness/sync.sh
 Template of a repository: harness/template/**
 Release workflow: .github/workflows/release.yml harness/release.sh harness/goreleaser.example.yaml cmd/pk-kit/*.go
 Release files: release/schema/*.schema.json
+Pull request check: .github/workflows/pr-text.yml internal/prtext/*.go
 Docs workflow and setup action: .github/workflows/docs.yml .github/actions/setup/action.yml
 Docs system: docs-system/**
 Go API: $ for p in bmc poll testpki release; do go doc -all ./$p; done

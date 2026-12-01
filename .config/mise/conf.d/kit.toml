@@ -53,3 +53,7 @@ run = ".config/mise/kit.sh release snapshot"
 [tasks."release:notes"]
 description = "Check the notes files (docs/src/content/docs/project/releases/) against the writer rules of the release skill"
 run = ".config/mise/kit.sh release lint-notes"
+
+[tasks."pr:check"]
+description = "Check the title and the text of a pull request: mise run pr:check -- --title '<title>' --body-file <file>"
+run = ".config/mise/kit.sh release pk-kit pr-text"

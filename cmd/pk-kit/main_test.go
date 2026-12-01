@@ -146,3 +146,16 @@ func TestPlanTakesTheRepositoryOfTheSiteFile(t *testing.T) {
 	err := run([]string{"release", "plan", "--dir", dir}, &out, &out)
 	require.ErrorContains(t, err, "platform-kit-org/site", "a release runs in the repository of docs/site.yaml")
 }
+
+func TestPRText(t *testing.T) {
+	body := filepath.Join(t.TempDir(), "body.md")
+	write(t, body, "The check runs on each pull request.\n\n## Effect for users\n\nNone.\n")
+	out, err := pkkit(t, "pr-text", "--title", "ci: check the pull request texts", "--body-file", body)
+	require.NoError(t, err, out)
+	t.Setenv("PR_TITLE", "Fix the check.")
+	t.Setenv("PR_BODY", "- [ ] done")
+	out, err = pkkit(t, "pr-text")
+	require.Error(t, err)
+	assert.Contains(t, out, "checkbox list")
+	assert.Contains(t, out, "not a Conventional Commit")
+}

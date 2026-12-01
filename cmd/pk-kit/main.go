@@ -1,7 +1,7 @@
 // Command pk-kit holds the steps of the common workflows of platform-kit that
-// need more than a line of shell: the steps of the release workflow. The
-// release workflow of kit and the task release:snapshot run it from the tree
-// of kit at the commit of kit.ref.
+// need more than a line of shell: the steps of the release workflow, and the
+// check of a pull request text. The release workflow of kit and the task
+// release:snapshot run it from the tree of kit at the commit of kit.ref.
 //
 //	pk-kit release plan       find the version, and check the notes and the tag
 //	pk-kit release notes      write the body of the notes (no front matter)
@@ -10,6 +10,7 @@
 //	pk-kit release check      check the files of a release with programs
 //	pk-kit release index      write release.json and checksums.txt
 //	pk-kit release validate   check release.json or packaging.yaml files
+//	pk-kit pr-text            check the title and the text of a pull request
 package main
 
 import (
@@ -26,7 +27,8 @@ func main() {
 }
 
 const usage = `usage:
-  pk-kit release plan|notes|lint-notes|source|check|index|validate [flags]`
+  pk-kit release plan|notes|lint-notes|source|check|index|validate [flags]
+  pk-kit pr-text [--title <title>] [--body-file <file>]`
 
 func run(args []string, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
@@ -35,6 +37,8 @@ func run(args []string, stdout, stderr io.Writer) error {
 	switch args[0] {
 	case "release":
 		return releaseCmd(args[1:], stdout, stderr)
+	case "pr-text":
+		return prTextCmd(args[1:], stdout)
 	case "-h", "--help", "help":
 		fmt.Fprintln(stdout, usage)
 		return nil

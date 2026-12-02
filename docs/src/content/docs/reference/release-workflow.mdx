@@ -1,0 +1,159 @@
+---
+title: The release workflow
+description: The reusable workflow that makes each release of platform-kit, its jobs, its inputs, the settings of a component and the hint to the site.
+type: reference
+xref: { cat: ref, id: release-workflow }
+---
+
+import Callout from '@platform-kit/docs/components/Callout.astro';
+
+Each component makes its releases with one reusable workflow of kit: [](/repo/.github/workflows/release.yml).
+The steps of the jobs are in [](/repo/harness/release.sh) and in the command `pk-kit` ([](/repo/cmd/pk-kit)), at the commit of kit.ref.
+So `mise run release:snapshot` makes the same files on a workstation, with no signature and no upload.
+
+The release docs of platform-kit tell the full process, from the notes to the packages: [platform-kit.org/docs](https://platform-kit.org/docs/).
+This page is the reference for the repository that calls the workflow. The files and their formats are in [](ref:release-files).
+
+## The caller
+
+A component calls the workflow from `.github/workflows/release.yml`, at the commit of kit.ref.
+`mise run kit:update` changes the commit with the other places ([](howto:update-kit)).
+
+```yaml
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version, for example v0.2.0. Empty means the newest notes file above the newest tag.
+        type: string
+        default: ""
+  pull_request:
+    paths: [.goreleaser.yaml, packaging.yaml, mise.toml, kit.ref, .github/workflows/release.yml]
+  schedule:
+    - cron: "17 5 * * 1"
+permissions: {}
+jobs:
+  release:
+    uses: platform-kit-org/kit/.github/workflows/release.yml@<commit>
+    with:
+      version: ${{ inputs.version }}
+      publish: ${{ github.event_name == 'workflow_dispatch' }}
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+      attestations: write
+      packages: write
+    secrets:
+      app-client-id: ${{ secrets.PK_RELEASE_APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.PK_RELEASE_APP_PRIVATE_KEY }}
+```
+
+A pull request and the weekly run make a dry run: they build the files and `release.json`, and they stop before the evidence.
+So a broken build shows before the day of the release.
+The jobs image and publish ask for `packages: write`. GitHub refuses to start the workflow when the caller does not give it, also for a component without an image. A component without an image gives it, and no job of its release uses it. A component with an image adds the inputs `image` and `manifest-task`.
+
+kit calls the workflow from [](/repo/.github/workflows/release-kit.yml) in the same way.
+
+## Inputs
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `version` | empty | The version, for example `v0.2.0`. Empty means the newest notes file above the newest tag. |
+| `publish` | `false` | Make the evidence and the draft release, wait for the approval, then sign and publish. `false` is a dry run. |
+| `image` | empty | The name of the image in `ghcr.io/<owner>/`, for example `pk-metal`. Empty means no image. |
+| `dockerfile` | `Dockerfile` | The Dockerfile of the image. |
+| `manifest-task` | empty | A mise task that writes more files of the release into `dist/`, for example the install manifest. It gets `PK_RELEASE_IMAGE`, the image by digest, and `PK_RELEASE_PREFIX`, the start of each file name. |
+
+| Secret | Meaning |
+| --- | --- |
+| `app-client-id`, `app-private-key` | The GitHub App that may start the workflows of the site. Without them, the job hint does nothing, and the daily run of the site finds the release. |
+
+The job publish reads two more secrets from the environment `release` of the caller: `PK_RELEASE_SIGNING_KEY` and, if the key has one, `PK_RELEASE_SIGNING_PASSPHRASE`.
+Do not pass them in the caller. The variable `PK_RELEASE_SIGNING_FINGERPRINT` of the environment is optional: it names the subkey that signs.
+
+## Jobs
+
+The workflow has `permissions: {}` at the top. Each job gets only the permissions in the table.
+
+| Job | What it does | Permissions |
+| --- | --- | --- |
+| plan | Finds the version and the last tag. Checks the notes file against the writer rules, and refuses a tag that exists. Checks that the commit is on `main` and that the workflow `ci` passed on it. Checks that the caller names this workflow at the commit of kit.ref. | `contents: read`, `actions: read` |
+| build | Builds the programs and the archives with GoReleaser, the SBOMs with syft, the source archive with `vendor/`, and the OpenVEX file with govulncheck. No cache. A dry run also writes `release.json`. | `contents: read` |
+| image | Only with `image`. Builds the image for amd64 and arm64, pushes it by digest, and pushes its provenance and SBOM attestations to the registry. Runs `manifest-task`. | `contents: read`, `packages: write`, `id-token: write`, `attestations: write` |
+| evidence | Writes `release.json` and `checksums.txt`. Makes one SLSA provenance for all files of `checksums.txt`, and an SBOM attestation for each archive. Saves the Sigstore bundles as files. | `contents: read`, `id-token: write`, `attestations: write` |
+| draft | Makes a draft release with the notes and all files, for a tag that does not exist yet. A run again replaces the draft. | `contents: write` |
+| approve and publish | Environment `release`: it waits for a person. Checks that the draft has the files of the run, byte for byte. Signs `checksums.txt` with the release subkey, tags the image, and publishes the draft. GitHub makes the tag and locks the release. Fails when the release is not immutable. | `contents: write`, `packages: write` |
+| hint | Gets a token of the GitHub App and starts the workflow `packages` of the site. | A token of the App: `actions: write` on `site` only |
+
+<Callout type="caution">
+Approve the job "approve and publish" only after you read the draft release. A tag is permanent: a wrong release gets a new patch release, not a new tag.
+</Callout>
+
+## The hint to the site
+
+The job hint starts the workflow `packages.yml` of `platform-kit-org/site` on `main`, with the event `workflow_dispatch`.
+The site trusts nothing in the hint: it verifies the release itself.
+
+| Input | Example |
+| --- | --- |
+| `component` | `pk-metal` |
+| `version` | `v0.2.0` |
+| `repository` | `platform-kit-org/metal` |
+
+```sh
+gh api -X POST repos/platform-kit-org/site/actions/workflows/packages.yml/dispatches \
+  -f ref=main -f 'inputs[component]=pk-metal' -f 'inputs[version]=v0.2.0' \
+  -f 'inputs[repository]=platform-kit-org/metal'
+```
+
+## The settings of GoReleaser
+
+A component with programs has `.goreleaser.yaml` in its root. [](/repo/harness/goreleaser.example.yaml) is the start, and `mise run release:test` in kit builds a release with it.
+These settings are part of the contract. `pk-kit release check` fails when the files of the build have other names.
+
+| Setting | Value | Reason |
+| --- | --- | --- |
+| `goos`, `goarch` | `linux`; `amd64` and `arm64` | The archives of the contract. |
+| `env`, `flags` | `CGO_ENABLED=0`, `-trimpath` | A static program that the same commit gives again. |
+| `mod_timestamp`, `mtime` | the time of the commit | The same commit gives the same archive. |
+| `archives.name_template` | `{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}` | The names of the contract. |
+| `archives.files` | `LICENSE`, `README.md`, and `{{ .Env.PK_RELEASE_NOTES }}` as `CHANGELOG.md` | The workflow writes the notes to that file. |
+| `sboms` | SPDX and CycloneDX for each archive, `<archive without .tar.gz>.spdx.json` and `.cdx.json` | The SBOMs of the contract. |
+| `checksum`, `changelog`, `release` | `disable: true` | The workflow of kit makes the checksums and the release. |
+
+The workflow runs GoReleaser with the version of the notes in `GORELEASER_CURRENT_TAG`, before the tag exists.
+The tools have fixed versions in [](/repo/harness/release.sh). mise installs them and checks their checksums and attestations.
+`PK_TOOLS=path` takes the tools on `PATH` instead, and `PK_VULNDB` names a copy of the Go vulnerability database.
+
+## The contract surfaces
+
+`.claude/release-surfaces` names the parts of a repository that other people use: the API, the commands, the files.
+The release skill compares each one between the last tag and the commit of the release.
+A repository with a caller of the release workflow must have the file. `mise run kit:check` checks it.
+
+```text
+# One surface on each line.
+CRDs: config/crd/*.yaml
+RBAC: config/rbac/*.yaml
+Command tree: $ go run ./cmd/pk-metal __docs
+```
+
+| Line | Meaning |
+| --- | --- |
+| `<name>: <glob> [<glob>...]` | Files of the repository. Each glob must match a file. The skill reads their diff. |
+| `<name>: $ <command>` | The output of a command. The skill runs it at the two commits and compares the output. |
+
+## The settings of the owner
+
+A repository with releases needs these settings. A person with the rights of an owner makes them.
+
+| Setting | Where |
+| --- | --- |
+| The environment `release`: the owner must approve, and only the branch `main` can use it | Each repository with releases |
+| The secret `PK_RELEASE_SIGNING_KEY` (and `PK_RELEASE_SIGNING_PASSPHRASE`), the release subkey | The environment `release` |
+| The secrets `PK_RELEASE_APP_CLIENT_ID` and `PK_RELEASE_APP_PRIVATE_KEY` of the GitHub App | The organization, for the repositories with releases |
+| The GitHub App, with `actions: write`, installed on `site` only | The organization |
+| Immutable releases | The organization |
+| A ruleset on the tags `v*`: only the release workflow makes them, and nobody deletes them | Each repository with releases |

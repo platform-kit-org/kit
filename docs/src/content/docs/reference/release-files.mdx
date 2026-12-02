@@ -1,0 +1,129 @@
+---
+title: The release files
+description: The files of a release of a component, the notes file, release.json and packaging.yaml, with their schemas.
+type: reference
+xref: { cat: ref, id: release-files }
+---
+
+The files of a release are a contract between a component and the site, like the inventory of pk-lab is a contract with the scenarios.
+The site reads them to verify a release, to build the packages and to write the release pages.
+A change of a name or of a format has `!` in its commit type.
+
+The release docs of platform-kit tell how the site uses the files: [platform-kit.org/docs](https://platform-kit.org/docs/).
+The workflow that makes them is in [](ref:release-workflow).
+The Go package `release` of kit ([](/repo/release)) has the names, the types and the checks. A Go program reads the files with it.
+
+## The files
+
+Each name starts with `<component>_<number>`: the name of the component and the version without the `v`, for example `pk-metal_0.2.0`.
+
+| File | What it holds | In `checksums.txt` |
+| --- | --- | --- |
+| `<c>_<n>_linux_amd64.tar.gz`, `…_arm64.tar.gz` | The program, `LICENSE`, `README.md` and the notes as `CHANGELOG.md`. A component with programs only. | Yes |
+| `<c>_<n>_linux_<arch>.spdx.json`, `….cdx.json` | The SBOM of each archive, in SPDX and in CycloneDX. | Yes |
+| `<c>_<n>_source.tar.gz` | The source of the commit, with each Go module in `vendor/`. The site builds the packages from it. | Yes |
+| `<c>_<n>.openvex.json` | The OpenVEX document of govulncheck on the day of the release. | Yes |
+| `<c>_<n>_<name>.yaml` | A manifest of the component, for example `install.yaml`. | Yes |
+| `<c>_<n>_release.json` | The index of the release for programs. | Yes |
+| `<c>_<n>_checksums.txt` | The SHA-256 of each file above, in the format of `sha256sum`. | No |
+| `<c>_<n>_checksums.txt.asc` | The OpenPGP signature of `checksums.txt` by the release subkey. | No |
+| `<c>_<n>_provenance.sigstore.json` | The SLSA provenance of all files of `checksums.txt`, as a Sigstore bundle. | No |
+| `<c>_<n>_sbom.sigstore.json` | The SBOM attestations of the archives: one Sigstore bundle on each line. | No |
+
+A release with notes only, for example a release of kit, has `release.json`, `checksums.txt`, the signature and the provenance.
+
+```sh
+gh release download v0.2.0 -R platform-kit-org/metal -p '*checksums.txt*' -p '*_linux_amd64.tar.gz'
+gpg --verify pk-metal_0.2.0_checksums.txt.asc pk-metal_0.2.0_checksums.txt
+sha256sum -c --ignore-missing pk-metal_0.2.0_checksums.txt
+gh attestation verify pk-metal_0.2.0_linux_amd64.tar.gz -R platform-kit-org/metal \
+  --signer-workflow platform-kit-org/kit/.github/workflows/release.yml
+```
+
+## The notes file
+
+The notes of version `vX.Y.Z` are the page `docs/src/content/docs/project/releases/vX.Y.Z.md` of the site of the component.
+The release skill writes them, and a person merges them. The workflow refuses a version without this file.
+
+```md
+---
+title: pk-metal v0.2.0
+description: A security fix for the terminal output, and changes to flags and admission policies.
+slug: project/releases/v0.2.0
+---
+
+The text of the notes.
+```
+
+| Key | Meaning |
+| --- | --- |
+| `title` | `<component> vX.Y.Z`. A first release and v1.0.0 can add a short phrase after a colon. |
+| `description` | The summary line: one sentence of at most 200 characters. |
+| `slug` | `project/releases/vX.Y.Z`. Without it, the site takes the dots out of the address. |
+
+The text after the front matter is the body of the GitHub release, word for word. `mise run release:notes` checks the rules that a program can check.
+
+## release.json
+
+The schema is [release.schema.json](https://kit.platform-kit.org/schemas/release.schema.json) (JSON Schema 2020-12).
+The workflow checks each `release.json` against it before the release.
+
+| Field | Meaning |
+| --- | --- |
+| `format` | The version of this format: 1. |
+| `component`, `repository` | The name of the component and its GitHub repository. |
+| `version`, `number`, `prerelease` | The tag, the version without `v`, and whether it is a pre-release. |
+| `first`, `previous` | Whether no release came before, and the tag of the release before. |
+| `date`, `commit` | The time when the workflow made the files, in UTC, and the commit of the tag. |
+| `summary` | The description of the notes file. |
+| `notes` | The path, the address of the page, the Markdown and the sections. `security` is true when a Security section is there. `steps` are the actions of "Before you upgrade". `words` is the number of words. |
+| `history` | The full history on GitHub. |
+| `build` | The Go release, the commit of kit, the workflow, the run, and `snapshot`. |
+| `dependencies` | The Go modules of platform-kit in `go.mod`, with the commit of a pseudo-version. |
+| `assets` | Each file: name, kind, architecture, size, SHA-256 (for the files of `checksums.txt`) and address. |
+| `evidence` | The names of the checksums, the signature, the provenance, the SBOMs, the SBOM attestations and the OpenVEX file. |
+| `image` | The image by digest, its tag and its platforms, or `null`. |
+| `package` | The relations of `packaging.yaml`, or `null` when the component has no such file. |
+
+```json
+{
+  "format": 1,
+  "component": "pk-metal",
+  "version": "v0.2.0",
+  "summary": "A security fix for the terminal output, and changes to flags and admission policies.",
+  "notes": { "security": true, "steps": ["Change scripts: ..."] },
+  "assets": [
+    {
+      "name": "pk-metal_0.2.0_linux_amd64.tar.gz",
+      "kind": "archive",
+      "os": "linux",
+      "arch": "amd64",
+      "sha256": "76e5...4b"
+    }
+  ],
+  "package": { "requires": [], "recommends": [] }
+}
+```
+
+## packaging.yaml
+
+A component with a package states what the package needs in `packaging.yaml`, in the root of its repository.
+The change that needs a newer version changes this file in the same pull request.
+The schema is [packaging.schema.json](https://kit.platform-kit.org/schemas/packaging.schema.json).
+
+```yaml
+requires:
+  - name: pk-metal
+    version: ">= 0.3.0"
+recommends:
+  - name: qemu-system
+```
+
+| Key | Meaning |
+| --- | --- |
+| `requires` | Packages that the program needs: `Depends` of a Debian package, `Requires` of an RPM. |
+| `recommends` | Packages that the program uses when they are there: `Recommends` of both. |
+| `name` | A package of platform-kit, or a name that the site maps to the package of each distribution. |
+| `version` | Optional. An operator (`>=`, `<=`, `=`, `>` or `<`), a space and a version. |
+
+A version limit does not take a pre-release of the same version: `>= 0.3.0` refuses `0.3.0~rc.1`.

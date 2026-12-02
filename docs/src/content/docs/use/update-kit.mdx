@@ -34,7 +34,7 @@ A repository uses kit in four places: the common files, the Go module, the docs 
 | Place | Change |
 | --- | --- |
 | kit.ref | The new commit. |
-| `go.mod`, `go.sum` | `go get github.com/platform-kit-org/kit@<commit>`, if the module uses kit. |
+| `go.mod`, `go.sum` | `go get github.com/platform-kit-org/kit@<commit>`, if the module uses kit. When the commit has a tag, `go.mod` names the tag, for example `v0.1.0`. |
 | `docs/package.json`, `docs/package-lock.json` | The docs system at the commit, if the repository has a site. |
 | `.github/` | Each `uses: platform-kit-org/kit/...@<commit>`. |
 | The common files | The files and the blocks of the new commit. A file that the new commit does not have goes away. |

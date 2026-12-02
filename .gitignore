@@ -5,8 +5,10 @@
 !.claude/skills/
 !.claude/kit-files
 !.claude/generated-files
+!.claude/release-surfaces
 mise.local.toml
 node_modules/
 docs/dist/
+/dist/
 docs/.astro/
 docs/.shots/

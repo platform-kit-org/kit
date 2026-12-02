@@ -1,0 +1,53 @@
+---
+title: Release a component
+description: Make a release of a component with the release skill and the release workflow of kit.
+type: howto
+xref: { cat: howto, id: release }
+sidebar:
+  order: 5
+---
+
+import Callout from '@platform-kit/docs/components/Callout.astro';
+
+Each component makes its own releases. An agent with the skill `release` does each step, except two: you merge the notes, and you approve the publication.
+The release docs of platform-kit have the full process and the steps after a release: [platform-kit.org/docs](https://platform-kit.org/docs/).
+
+## Prerequisites
+
+- The repository calls the release workflow ([](ref:release-workflow)), and it has `.claude/release-surfaces`.
+- The owner made the settings in "The settings of the owner" of [](ref:release-workflow).
+- `mise run release:snapshot` passes on `main`.
+
+## Procedure
+
+1. Tell the agent the component to release.
+
+   ```text
+   Release pk-metal.
+   ```
+
+   The agent proposes the version. It writes the notes file and opens a pull request with it.
+
+2. Read the notes in the pull request. Change the text, or ask the agent to change it.
+3. Merge the pull request. The merge accepts the text and the version.
+4. Wait for the link to the draft release. The agent starts the workflow.
+5. Read the draft release on GitHub.
+6. Approve the job "approve and publish" of the run in the environment `release`.
+
+   The job signs the checksums and publishes the release. GitHub makes the tag.
+
+<Callout type="caution">
+Approve only the draft that you read. A tag is permanent. A wrong release gets a new patch release.
+</Callout>
+
+## Make the files on your workstation
+
+A snapshot makes all files of a release in `dist/`, with no signature and no upload.
+Use it after a change to `.goreleaser.yaml`, `packaging.yaml` or the caller of the workflow.
+
+```sh
+mise run release:snapshot          # the version of the newest notes file, or v0.0.0-snapshot
+mise run release:snapshot v0.2.0   # a given version
+```
+
+The snapshot needs Go, Git and mise. mise installs GoReleaser and syft.

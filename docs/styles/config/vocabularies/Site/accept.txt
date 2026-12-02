@@ -17,3 +17,13 @@ toolchain
 codebase
 bmc
 testpki
+govulncheck
+Sigstore
+zizmor
+syft
+actionlint
+GoReleaser
+OpenVEX
+CycloneDX
+SPDX
+SBOMs?

@@ -28,7 +28,10 @@ Each file goes to the same path in the repository, byte for byte.
 | `.claude/hooks/generated-files.sh` | common | Refuses an edit of a generated file or of a common file. |
 | `.claude/hooks/format-go.sh` | common | Formats a Go file after an edit. |
 | `.config/mise/kit.sh` | common | Gets kit at the commit of kit.ref and runs its harness. |
-| `.config/mise/conf.d/kit.toml` | common | The tasks `kit:sync`, `kit:check`, `kit:update` and `lint:shell`. |
+| `.config/mise/conf.d/kit.toml` | common | The tasks `kit:sync`, `kit:check`, `kit:update`, `lint:shell`, `lint:actions`, `pr:check`, `release:snapshot` and `release:notes`. |
+| `.claude/skills/release/SKILL.md` | common | The release skill: the notes, the pull request, the start of the workflow and the check of the result ([](howto:release)). |
+| `.github/pull_request_template.md` | common | The sections of a pull request text. |
+| `.github/zizmor.yml` | common | The settings of zizmor for the task `lint:actions`. |
 | `.golangci.yml` | go | The settings of golangci-lint. |
 | `.config/mise/conf.d/kit-go.toml` | go | The Go tools. The tasks `lint:go` and `lint:vuln`. |
 | `docs/.vale.ini` | docs | The Vale settings of the site. |
@@ -46,6 +49,9 @@ The harness reads these files but does not write them.
 | --- | --- |
 | kit.ref | The commit of kit ([](howto:update-kit)). |
 | `.claude/generated-files` | The generated files of the repository, one glob on each line. A line `message: <text>` says what to do in the place of an edit. |
+| `.claude/release-surfaces` | The contract surfaces that the release skill compares ([](ref:release-workflow)). A repository with a release workflow has it. |
+| `packaging.yaml` | What the package of the component needs ([](ref:release-files)). |
+| `.goreleaser.yaml` | The settings of GoReleaser of a component with programs ([](ref:release-workflow)). |
 | `mise.toml` | The tools and tasks of the repository. A tool or a task here replaces a common one of the same name. |
 | `docs/styles/config/vocabularies/Site/` | The word list of the site for Vale. |
 
@@ -57,7 +63,7 @@ A block is common text in a file that the repository owns. The text is between t
 | Block | File | Source | Content |
 | --- | --- | --- | --- |
 | `agents` | `AGENTS.md` | `harness/blocks/agents.md` | The common files, how to prove a fix, and the rules for text. |
-| `commits` | `CONTRIBUTING.md` | `harness/blocks/commits.md` | The rules for commits. |
+| `commits` | `CONTRIBUTING.md` | `harness/blocks/commits.md` | The rules for commits and for pull request texts. |
 
 ```md
 <!-- kit:begin agents -->
@@ -72,7 +78,7 @@ The text of kit.
 
 ## Parts for workflows
 
-Two parts of `.github/` in kit are for the other repositories. A repository names them at the commit of kit.ref.
+Four parts of `.github/` in kit are for the other repositories. A repository names them at the commit of kit.ref.
 
 ### The setup action
 
@@ -114,3 +120,35 @@ jobs:
 | `tools` | `node vale` | The mise tools that the build needs. |
 
 Do not set `concurrency` in the workflow that calls this one. The docs workflow sets it.
+
+### The release workflow
+
+The workflow makes the files of a release, the evidence and a draft release. After the approval of a person, it signs the checksums and publishes the release.
+[](ref:release-workflow) has the caller, the inputs and the jobs.
+
+### The check of pull request texts
+
+The workflow checks the title and the text of each pull request against the rules of the block `commits`.
+
+```yaml
+name: pr-text
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions: {}
+jobs:
+  pr-text:
+    uses: platform-kit-org/kit/.github/workflows/pr-text.yml@<commit>
+    permissions:
+      contents: read
+```
+
+| The check finds | Example |
+| --- | --- |
+| A title that is not a Conventional Commit | `Fix: Status`, a full stop at the end |
+| No section "Effect for users", or an empty one | A section with only a comment |
+| An attribution of a tool or an agent | A "Generated with" line, a co-author line of an agent, a session link |
+| Text about the work | `Step C1 of phase 2`, `part 2 of 3`, a merge order, notes for the review |
+| A checkbox list | `- [ ]`, `- [x]` |
+
+`mise run pr:check -- --title '<title>' --body-file <file>` runs the same check on a workstation.

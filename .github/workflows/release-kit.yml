@@ -1,0 +1,47 @@
+# The release of kit: the notes, release.json, the checksums, their signature
+# and the provenance. kit has no programs, so the release has no archives. The
+# jobs are the jobs of release.yml, which each component calls in the same way.
+#
+# Start a release (the approval in the environment release waits for a person):
+#
+#   gh workflow run release-kit -R platform-kit-org/kit -f version=v0.1.0
+#
+# A pull request that changes the release workflow or its tools gets a dry run,
+# and so does main each week.
+name: release-kit
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version, for example v0.1.0. Empty means the newest notes file above the newest tag.
+        type: string
+        default: ""
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .github/workflows/release-kit.yml
+      - harness/release.sh
+      - cmd/pk-kit/**
+      - release/**
+      - docs/src/content/docs/project/releases/**
+  schedule:
+    - cron: "23 5 * * 1"
+
+permissions: {}
+
+jobs:
+  release:
+    uses: ./.github/workflows/release.yml
+    with:
+      version: ${{ inputs.version }}
+      publish: ${{ github.event_name == 'workflow_dispatch' }}
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+      attestations: write
+      packages: write # the jobs image and publish ask for it; kit has no image
+    secrets:
+      app-client-id: ${{ secrets.PK_RELEASE_APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.PK_RELEASE_APP_PRIVATE_KEY }}

@@ -1,0 +1,74 @@
+# The check of the title and the text of a pull request, against the rules in
+# the block commits of CONTRIBUTING.md: a Conventional Commit as the title, the
+# section "Effect for users", no checkbox list, no attribution of a tool or an
+# agent, no text about the work instead of the change.
+#
+# This workflow has two uses. kit runs it for its own pull requests. Each other
+# repository calls it at the commit of kit.ref:
+#
+#   on:
+#     pull_request:
+#       types: [opened, edited, reopened, synchronize]
+#   permissions: {}
+#   jobs:
+#     pr-text:
+#       uses: platform-kit-org/kit/.github/workflows/pr-text.yml@<commit of kit.ref>
+#       permissions:
+#         contents: read
+#
+# The check is pk-kit pr-text of kit at the commit of kit.ref. A person runs
+# the same check with `mise run pr:check -- --title '<title>' --body-file <file>`.
+name: pr-text
+
+on:
+  workflow_call:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: title and text
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The commit of kit
+        id: kit
+        env:
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ -f kit.ref ]; then
+            ref=$(grep -v '^#' kit.ref | head -n 1 | tr -d '[:space:]')
+          elif [ "$REPOSITORY" = platform-kit-org/kit ]; then
+            ref=$SHA
+          else
+            echo "::error::kit.ref is missing"; exit 1
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: platform-kit-org/kit
+          ref: ${{ steps.kit.outputs.ref }}
+          path: .kit
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: go
+          cache: false
+      - name: Check the title and the text
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: .kit/harness/release.sh pk-kit pr-text

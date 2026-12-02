@@ -18,6 +18,8 @@ Run tasks from the repository root.
 | `mise run harness:test` | After a change to `harness/`. It runs the harness on scratch repositories. |
 | `mise run kit:check` | Before each commit. |
 | `mise run lint:shell` | Before each commit with a change to a shell script. |
+| `mise run lint:actions` | After a change to `.github/` or to a workflow below `harness/`. |
+| `mise run release:test` | After a change to the release steps (`harness/release.sh`, `cmd/pk-kit`, `release`, `harness/goreleaser.example.yaml`). It builds a snapshot of a component with a program. It needs GoReleaser and syft through mise. |
 
 ## Rules of this repository
 
@@ -28,6 +30,8 @@ Run tasks from the repository root.
 | `bmc`, `poll` and `testpki` import the standard library only (`testpki` also testify). | The lab module and the metal module import them. A dependency here becomes a dependency of both. |
 | A change to the docs system keeps the output of the other sites, or the pull request says what changes. | The sites take the change with the next `kit:update`. Nobody reads each page again. |
 | A new common file gets a line in the page `reference/harness`. | The page is the list that people read. |
+| The names of the release files, `release.json` and `packaging.yaml` are a contract with the site. A change that a reader of the old format cannot read has `!` in its commit type and a new `format` in `release.json`. The schemas in `release/schema` and their copies in `docs/public/schemas` are the same (`TestTheSiteServesTheSchemas`). | The site reads the files of each release of each component. |
+| The release workflow gets each step from `harness/release.sh` and `pk-kit` at the commit of kit.ref, not from text in the YAML. | A person makes the same files with `mise run release:snapshot`, and the tests cover the steps. |
 
 <!-- kit:begin agents -->
 ## The common files
@@ -45,6 +49,13 @@ in CI. Change the file in kit (`harness/`). Then run
 | `mise run kit:check` | Before each commit. It checks the common files and the structure of the repository. |
 | `mise run kit:sync` | After a change of `kit.ref`. It copies the common files again. |
 | `mise run kit:update <commit>` | To take a newer commit of kit. It changes `kit.ref`, `go.mod`, the docs package and the workflows together. |
+| `mise run lint:actions` | After a change to `.github/`. It runs actionlint and zizmor. |
+| `mise run pr:check -- --title '<title>' --body-file <file>` | Before you open a pull request. It checks the title and the text against the rules in `CONTRIBUTING.md`. |
+| `mise run release:snapshot` | After a change to `.goreleaser.yaml`, `packaging.yaml` or the caller of the release workflow. It writes all files of a release into `dist/`, with no signature and no upload. |
+
+A release starts with the skill `release` (`.claude/skills/release`). An
+agent writes the notes and starts the workflow. A person merges the notes and
+approves the publication.
 
 Each repository has the same structure. A Go module is at the repository
 root. A documentation site is in `docs/`. Each other part has one folder at

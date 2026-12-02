@@ -1,0 +1,567 @@
+# The release of a component of platform-kit: the files, the supply chain
+# evidence, a draft release, the approval of a person, the signature and the
+# publication, and a hint to the site. Each component calls this workflow
+# from .github/workflows/release.yml at the commit of kit.ref (kit calls it
+# from release-kit.yml):
+#
+#   jobs:
+#     release:
+#       uses: platform-kit-org/kit/.github/workflows/release.yml@<commit of kit.ref>
+#       with:
+#         version: ${{ inputs.version }}
+#         publish: ${{ github.event_name == 'workflow_dispatch' }}
+#       permissions:
+#         contents: write
+#         actions: read
+#         id-token: write
+#         attestations: write
+#         packages: write # the jobs image and publish ask for it
+#       secrets:
+#         app-client-id: ${{ secrets.PK_RELEASE_APP_CLIENT_ID }}
+#         app-private-key: ${{ secrets.PK_RELEASE_APP_PRIVATE_KEY }}
+#
+# The steps are in harness/release.sh and in the command pk-kit of kit, at the
+# commit of kit.ref, so a person can make the same files with
+# `mise run release:snapshot`. The page reference/release-workflow of kit
+# describes the jobs, the inputs and the files. Actions are pinned to a
+# commit; the tag is in the comment next to it.
+#
+# A run with publish false is a dry run: it builds the files and release.json
+# and stops before the evidence. Each job sets its own permissions.
+name: release
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The version, for example v0.2.0. Empty means the newest notes file above the newest tag. A dry run without a notes file builds v0.0.0-snapshot.
+        type: string
+        default: ""
+      publish:
+        description: Make the evidence and the draft release, wait for the approval in the environment release, then sign and publish. False is a dry run.
+        type: boolean
+        default: false
+      image:
+        description: The name of the container image in ghcr.io/<owner>/, for example pk-metal. Empty means no image.
+        type: string
+        default: ""
+      dockerfile:
+        description: The Dockerfile of the image.
+        type: string
+        default: Dockerfile
+      manifest-task:
+        description: A mise task that writes more files of the release into dist/, for example the install manifest. It gets PK_RELEASE_IMAGE (the image by digest) and PK_RELEASE_PREFIX (<component>_<number>).
+        type: string
+        default: ""
+    secrets:
+      app-client-id:
+        description: The client ID of the GitHub App that may start the workflows of the site. Without it, the hint is left out.
+        required: false
+      app-private-key:
+        description: The private key of the GitHub App.
+        required: false
+      # The two secrets below belong to the environment release of the
+      # caller. Do not pass them: the job publish reads them from the
+      # environment, and no other job gets them.
+      PK_RELEASE_SIGNING_KEY:
+        description: The release subkey of the OpenPGP key of the project, armored. A secret of the environment release.
+        required: false
+      PK_RELEASE_SIGNING_PASSPHRASE:
+        description: The passphrase of the release subkey, if it has one. A secret of the environment release.
+        required: false
+    outputs:
+      version:
+        description: The version of the release.
+        value: ${{ jobs.plan.outputs.version }}
+      url:
+        description: The address of the published release.
+        value: ${{ jobs.publish.outputs.url }}
+
+permissions: {}
+
+# bash with pipefail: a step that pipes the output of a release step into
+# $GITHUB_OUTPUT fails when the release step fails.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # the runs of the workflow ci
+    outputs:
+      kit: ${{ steps.kit.outputs.ref }}
+      version: ${{ steps.plan.outputs.version }}
+      component: ${{ steps.plan.outputs.component }}
+      prefix: ${{ steps.plan.outputs.prefix }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+      programs: ${{ steps.plan.outputs.programs }}
+      commit: ${{ steps.plan.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the tags give the previous release
+          persist-credentials: false
+      - name: The commit of kit
+        id: kit
+        env:
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          if [ -f kit.ref ]; then
+            ref=$(grep -v '^#' kit.ref | head -n 1 | tr -d '[:space:]')
+            # The caller names this workflow at the commit of kit.ref, so the
+            # workflow and the steps come from one commit.
+            caller=${WORKFLOW_REF#"$REPOSITORY"/}
+            caller=${caller%%@*}
+            grep -q "platform-kit-org/kit/.github/workflows/release.yml@$ref" "$caller" ||
+              { echo "::error::$caller does not call release.yml of kit at the commit of kit.ref ($ref). Run mise run kit:update $ref."; exit 1; }
+          elif [ "$REPOSITORY" = platform-kit-org/kit ]; then
+            ref=$SHA
+          else
+            echo "::error::kit.ref is missing"; exit 1
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: platform-kit-org/kit
+          ref: ${{ steps.kit.outputs.ref }}
+          path: .kit
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: go
+          cache: false
+      - name: Find the version, and check the notes and the tag
+        id: plan
+        env:
+          VERSION: ${{ inputs.version }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          echo .kit >> .git/info/exclude
+          flags=()
+          [ -z "$VERSION" ] || flags+=(--version "$VERSION")
+          [ "$PUBLISH" = true ] || flags+=(--snapshot)
+          .kit/harness/release.sh plan "${flags[@]}" | tee -a "$GITHUB_OUTPUT"
+      - name: The commit is on main, and its checks passed
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.ref }}
+        run: |
+          [ "$REF" = refs/heads/main ] || { echo "::error::A release starts from main, not from $REF."; exit 1; }
+          .kit/harness/release.sh ci-passed
+      - name: Summary
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+          COMPONENT: ${{ steps.plan.outputs.component }}
+          PREVIOUS: ${{ steps.plan.outputs.previous }}
+          NOTES: ${{ steps.plan.outputs.notes }}
+          PUBLISH: ${{ inputs.publish }}
+          KIT: ${{ steps.kit.outputs.ref }}
+        run: |
+          {
+            echo "## $COMPONENT $VERSION"
+            echo
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| Previous release | ${PREVIOUS:-none} |"
+            echo "| Notes | \`$NOTES\` |"
+            echo "| kit | \`$KIT\` |"
+            echo "| Publish | $PUBLISH |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: build
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      go: ${{ steps.build.outputs.go }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: platform-kit-org/kit
+          ref: ${{ needs.plan.outputs.kit }}
+          path: .kit
+          persist-credentials: false
+      # No cache: a poisoned cache cannot reach a release.
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: go
+          cache: false
+      - name: Build the programs, the archives, the SBOMs, the source archive and the OpenVEX file
+        id: build
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          PUBLISH: ${{ inputs.publish }}
+          MISE_GITHUB_TOKEN: ${{ github.token }} # mise checks the attestations of GoReleaser and syft
+        run: |
+          echo .kit >> .git/info/exclude
+          flags=(--version "$VERSION")
+          [ "$PUBLISH" = true ] || flags+=(--snapshot)
+          .kit/harness/release.sh build "${flags[@]}"
+          echo "go=$(go env GOVERSION)" >> "$GITHUB_OUTPUT"
+      # A dry run makes release.json here, so a pull request finds a file that
+      # does not match the schema.
+      - name: Check release.json (dry run)
+        if: ${{ !inputs.publish }}
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          KIT: ${{ needs.plan.outputs.kit }}
+        run: |
+          PK_KIT_REF=$KIT .kit/harness/release.sh index --snapshot --version "$VERSION"
+          ls -l dist/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build
+          path: dist/${{ needs.plan.outputs.prefix }}*
+          if-no-files-found: ${{ needs.plan.outputs.programs == 'true' && 'error' || 'ignore' }}
+          retention-days: 7
+
+  image:
+    name: image
+    needs: plan
+    if: inputs.image != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write # push the image by digest
+      id-token: write # sign the attestations
+      attestations: write
+    outputs:
+      image: ${{ steps.ref.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # mise installs syft and the tools of the manifest task when a step
+      # needs them.
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install: false
+          cache: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: inputs.publish
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: The name of the image
+        id: name
+        env:
+          OWNER: ${{ github.repository_owner }}
+          IMAGE: ${{ inputs.image }}
+        run: echo "name=ghcr.io/${OWNER,,}/$IMAGE" >> "$GITHUB_OUTPUT"
+      # Pushed by digest only. The publish job gives it the tag of the
+      # version after the approval.
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ inputs.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          build-args: |
+            VERSION=${{ needs.plan.outputs.version }}
+            COMMIT=${{ needs.plan.outputs.commit }}
+          provenance: false
+          sbom: false
+          outputs: type=image,name=${{ steps.name.outputs.name }},push-by-digest=true,name-canonical=true,push=${{ inputs.publish }}
+      - name: The image by digest
+        id: ref
+        env:
+          NAME: ${{ steps.name.outputs.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "image=$NAME@$DIGEST" >> "$GITHUB_OUTPUT"
+      - if: inputs.publish
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.name.outputs.name }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - if: inputs.publish
+        name: The SBOM of the image
+        env:
+          IMAGE: ${{ steps.ref.outputs.image }}
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: mise exec aqua:anchore/syft@1.57.2 -- syft "registry:$IMAGE" --output "spdx-json=$RUNNER_TEMP/image.spdx.json"
+      - if: inputs.publish
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.name.outputs.name }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          sbom-path: ${{ runner.temp }}/image.spdx.json
+          push-to-registry: true
+      - name: More files of the release
+        if: inputs.manifest-task != ''
+        env:
+          TASK: ${{ inputs.manifest-task }}
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+          PK_RELEASE_IMAGE: ${{ steps.ref.outputs.image }}
+          PK_RELEASE_PREFIX: ${{ needs.plan.outputs.prefix }}
+        run: |
+          mkdir -p dist
+          mise run "$TASK"
+      - if: inputs.manifest-task != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: dist/${{ needs.plan.outputs.prefix }}*
+          if-no-files-found: error
+          retention-days: 7
+
+  evidence:
+    name: evidence
+    needs: [plan, build, image]
+    if: ${{ !cancelled() && inputs.publish && needs.build.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.image.result) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # sign the attestations
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: platform-kit-org/kit
+          ref: ${{ needs.plan.outputs.kit }}
+          path: .kit
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: go
+          cache: false
+      - if: needs.plan.outputs.programs == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+          path: dist
+      - if: inputs.manifest-task != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: dist
+      - name: Write release.json and checksums.txt
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          KIT: ${{ needs.plan.outputs.kit }}
+          IMAGE: ${{ needs.image.outputs.image }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: |
+          echo .kit >> .git/info/exclude
+          flags=(--version "$VERSION" --run "$RUN")
+          [ -z "$IMAGE" ] || flags+=(--image "$IMAGE")
+          PK_KIT_REF=$KIT .kit/harness/release.sh index "${flags[@]}"
+      # One SLSA provenance for all files of checksums.txt.
+      - id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: dist/${{ needs.plan.outputs.prefix }}_checksums.txt
+      - id: sbom-amd64
+        if: needs.plan.outputs.programs == 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/${{ needs.plan.outputs.prefix }}_linux_amd64.tar.gz
+          sbom-path: dist/${{ needs.plan.outputs.prefix }}_linux_amd64.spdx.json
+      - id: sbom-arm64
+        if: needs.plan.outputs.programs == 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/${{ needs.plan.outputs.prefix }}_linux_arm64.tar.gz
+          sbom-path: dist/${{ needs.plan.outputs.prefix }}_linux_arm64.spdx.json
+      - name: Save the Sigstore bundles as files of the release
+        env:
+          PREFIX: ${{ needs.plan.outputs.prefix }}
+          PROVENANCE: ${{ steps.provenance.outputs.bundle-path }}
+          SBOM_AMD64: ${{ steps.sbom-amd64.outputs.bundle-path }}
+          SBOM_ARM64: ${{ steps.sbom-arm64.outputs.bundle-path }}
+        run: |
+          jq -c . "$PROVENANCE" > "dist/${PREFIX}_provenance.sigstore.json"
+          if [ -n "$SBOM_AMD64" ]; then
+            # One bundle on each line.
+            jq -c . "$SBOM_AMD64" "$SBOM_ARM64" > "dist/${PREFIX}_sbom.sigstore.json"
+          fi
+          ls -l dist/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: dist/${{ needs.plan.outputs.prefix }}*
+          if-no-files-found: error
+          retention-days: 30
+
+  draft:
+    name: draft
+    needs: [plan, evidence]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # the draft release
+    concurrency:
+      group: release-${{ github.repository }}
+      cancel-in-progress: false
+    outputs:
+      release-id: ${{ steps.draft.outputs.release-id }}
+      url: ${{ steps.draft.outputs.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: platform-kit-org/kit
+          ref: ${{ needs.plan.outputs.kit }}
+          path: .kit
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: go
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - name: Make the draft release with the notes and all files
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          echo .kit >> .git/info/exclude
+          .kit/harness/release.sh draft --version "$VERSION" | tee -a "$GITHUB_OUTPUT"
+      - name: Summary
+        env:
+          URL: ${{ steps.draft.outputs.url }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          {
+            echo "## Draft of $VERSION"
+            echo
+            echo "Read the draft: $URL"
+            echo
+            echo "Then approve the job publish in the environment release, or reject it."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: approve and publish
+    needs: [plan, image, draft]
+    if: ${{ !cancelled() && needs.draft.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The person who approves this job approves the draft release. Only this
+    # job gets the release subkey.
+    environment:
+      name: release
+      url: ${{ steps.publish.outputs.url }}
+    permissions:
+      contents: write # publish the release, which makes the tag
+      packages: write # tag the image
+    concurrency:
+      group: release-${{ github.repository }}
+      cancel-in-progress: false
+    outputs:
+      url: ${{ steps.publish.outputs.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: platform-kit-org/kit
+          ref: ${{ needs.plan.outputs.kit }}
+          path: .kit
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: go
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - if: needs.image.result == 'success'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Tag the image with the version
+        if: needs.image.result == 'success'
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: docker buildx imagetools create --tag "${IMAGE%@*}:$VERSION" "$IMAGE"
+      - name: Check the draft, sign the checksums and publish
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          PK_RELEASE_ID: ${{ needs.draft.outputs.release-id }}
+          PK_RELEASE_SIGNING_KEY: ${{ secrets.PK_RELEASE_SIGNING_KEY }}
+          PK_RELEASE_SIGNING_PASSPHRASE: ${{ secrets.PK_RELEASE_SIGNING_PASSPHRASE }}
+          PK_RELEASE_SIGNING_FINGERPRINT: ${{ vars.PK_RELEASE_SIGNING_FINGERPRINT }}
+        run: |
+          echo .kit >> .git/info/exclude
+          .kit/harness/release.sh publish --version "$VERSION" | tee -a "$GITHUB_OUTPUT"
+      - name: Summary
+        env:
+          URL: ${{ steps.publish.outputs.url }}
+        run: echo "The release is published at $URL." >> "$GITHUB_STEP_SUMMARY"
+
+  hint:
+    name: hint
+    needs: [plan, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: The GitHub App is set
+        id: app
+        env:
+          KEY: ${{ secrets.app-private-key }}
+        run: |
+          if [ -n "$KEY" ]; then echo "set=true" >> "$GITHUB_OUTPUT"; else echo "::warning::No GitHub App: no hint. The daily run of the site finds the release."; fi
+      # A token that may start the workflows of the site and do nothing else.
+      - id: token
+        if: steps.app.outputs.set == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.app-client-id }}
+          private-key: ${{ secrets.app-private-key }}
+          owner: platform-kit-org
+          repositories: site
+          permission-actions: write
+      - name: Start the workflow packages of the site
+        if: steps.app.outputs.set == 'true'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMPONENT: ${{ needs.plan.outputs.component }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          if gh api -X POST repos/platform-kit-org/site/actions/workflows/packages.yml/dispatches \
+            -f ref=main -f "inputs[component]=$COMPONENT" -f "inputs[version]=$VERSION" -f "inputs[repository]=$REPOSITORY"; then
+            echo "The site builds the packages of $COMPONENT $VERSION." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::The site did not take the hint. Its daily run finds the release $COMPONENT $VERSION."
+          fi

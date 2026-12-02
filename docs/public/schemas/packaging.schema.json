@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kit.platform-kit.org/schemas/packaging.schema.json",
+  "title": "packaging.yaml",
+  "description": "What the package of a component needs, next to its code. The release workflow of kit copies it into release.json. The site maps each name to the package of each distribution. The page reference/release-files of kit describes each field.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "requires": { "$ref": "#/$defs/relations", "description": "Packages that must be installed: Depends (deb), Requires (rpm)." },
+    "recommends": { "$ref": "#/$defs/relations", "description": "Packages that the package uses when they are there: Recommends (deb and rpm)." }
+  },
+  "$defs": {
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9+.-]*$", "description": "The name of the package: a package of platform-kit, or a name that the site maps for each distribution." },
+          "version": { "type": "string", "pattern": "^(>=|<=|=|>|<) [0-9][0-9A-Za-z.+~-]*$", "description": "A version limit, for example \">= 0.3.0\". Empty means any version." }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+# The settings of GoReleaser for a component of platform-kit. Copy this file
+# to .goreleaser.yaml in the root of the repository, and change the name and
+# the paths of the program. The release workflow of kit runs GoReleaser with
+# it (the open source edition). The page reference/release-workflow of kit
+# tells which settings are part of the contract. harness/release-test.sh
+# builds a release with this file.
+version: 2
+project_name: pk-example
+builds:
+  - id: pk-example
+    main: ./cmd/pk-example
+    binary: pk-example
+    env: [CGO_ENABLED=0]
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }} -X main.commit={{ .FullCommit }}"]
+    # The time of the commit, not the time of the build: the same commit gives
+    # the same program.
+    mod_timestamp: "{{ .CommitTimestamp }}"
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    builds_info:
+      mtime: "{{ .CommitDate }}"
+    files:
+      - src: LICENSE
+        info: { mtime: "{{ .CommitDate }}" }
+      - src: README.md
+        info: { mtime: "{{ .CommitDate }}" }
+      # The notes of the release. The workflow writes them to this file.
+      - src: "{{ .Env.PK_RELEASE_NOTES }}"
+        dst: CHANGELOG.md
+        info: { mtime: "{{ .CommitDate }}" }
+sboms:
+  - id: spdx
+    artifacts: archive
+    documents: ['{{ trimsuffix .ArtifactName ".tar.gz" }}.spdx.json']
+    args: ["$artifact", "--output", "spdx-json=$document"]
+  - id: cyclonedx
+    artifacts: archive
+    documents: ['{{ trimsuffix .ArtifactName ".tar.gz" }}.cdx.json']
+    args: ["$artifact", "--output", "cyclonedx-json=$document"]
+# The workflow of kit makes checksums.txt over all files, and the release
+# itself.
+checksum:
+  disable: true
+changelog:
+  disable: true
+release:
+  disable: true

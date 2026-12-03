@@ -17,7 +17,7 @@ The package holds the theme, the link plugins, the page types and the checks. Th
 - The repository has the harness ([](howto:harness)). The harness gives the tasks `docs:*` and the Vale settings.
 - You know the commit of kit in kit.ref.
 
-## Procedure
+## Steps
 
 1. Make the folder `docs/` with this `package.json`. Put the commit of kit.ref in the place of `<commit>`.
 
@@ -68,7 +68,7 @@ The package holds the theme, the link plugins, the page types and the checks. Th
 Use the versions of Astro and Starlight that the site of kit uses ([](/repo/docs/package.json)). The tests of the docs system use these versions.
 </Callout>
 
-## Result
+## Verify
 
 `mise run docs:dev` serves the site at `http://localhost:4321/`. `mise run docs:check` builds the site and runs each check.
 

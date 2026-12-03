@@ -33,7 +33,7 @@ A repository can replace a task in its `mise.toml`, for example to add a check o
 | `pk-docs links [dist]` | Each internal link and its anchor. A link into `reference/` is a category link. A reference page has an id. A page with an id has a link from another page. The link rules of the site file. |
 | `pk-docs html [dist]` | An SVG image hides no link. No id is on a page two times. |
 | `pk-docs contrast [-v]` | The text colors of the theme have a contrast of 4.5:1, the lines of diagrams 3:1 (WCAG 2.2). |
-| `pk-docs lint [paths]` | Vale with the STE style on the pages. The word list of the site is `docs/styles/config/vocabularies/Site`. |
+| `pk-docs lint [paths]` | Vale with the STE style on the pages. The word list of the site is `docs/styles/config/vocabularies/Site`. A second run checks the length of the sentences of the procedures. |
 | `pk-docs lint-glossary` | Vale with the STE style on each definition of the glossary file. |
 | `pk-docs external` | Gets `xref.json` of each site in `external` and writes the copy ([](howto:link-between-sites)). |
 | `pk-docs shots` | Three screenshots of each page: light, dark and phone. Fails on a page that is wider than a phone screen. Needs Playwright. |
@@ -49,4 +49,4 @@ A finding has one of three levels.
 | warning | The text is usually wrong, but real exceptions exist. The log shows it. |
 | suggestion | A hint for the writer. |
 
-Pages in the folders `learn` and `operate` are procedures: a sentence there has at most 20 words.
+The pages of the types `howto`, `tutorial` and `runbook` are procedures: a sentence there has at most 20 words. The type in the frontmatter selects a page, not its folder.

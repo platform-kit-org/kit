@@ -1,5 +1,5 @@
-# STE rule 5.1: a sentence in a procedure has at most 20 words. Enabled for
-# learn/ and operate/ in .vale.ini.
+# STE rule 5.1: a sentence in a procedure has at most 20 words. pk-docs lint
+# runs it on the pages of the types howto, tutorial and runbook.
 extends: occurrence
 message: "Write at most 20 words in a procedure sentence. Split the step."
 link: https://www.asd-ste100.org/

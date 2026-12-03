@@ -1,0 +1,44 @@
+---
+// Each icon of the docs system, with its name. The icons come from categories.mjs:
+// the link categories and the glossary domains use the same set.
+import { iconSvg, icons } from '@platform-kit/docs/data/categories.mjs';
+
+const names = Object.keys(icons);
+---
+
+<ul class="pk-icons not-content" aria-label="Icons of the docs system">
+  {
+    names.map((n) => (
+      <li>
+        <Fragment set:html={iconSvg(n, { size: 24 })} />
+        <code>{n}</code>
+      </li>
+    ))
+  }
+</ul>
+
+<style is:global>
+  .pk-icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: 0.5rem;
+    margin: 1.25rem 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pk-icons li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.9rem 0.5rem 0.7rem;
+    border: 1px solid var(--pk-rule);
+    border-radius: var(--pk-radius);
+    color: var(--pk-ink);
+  }
+  .pk-icons code {
+    font-size: 0.75rem;
+    background: none;
+    color: var(--pk-ink-3);
+  }
+</style>

@@ -10,6 +10,7 @@ kicker: Docs system · Harness · Go packages
 categories:
   ref: { example: site.yaml }
   howto: { example: Add the docs system }
+  concept: { example: The design system }
   term: { example: harness }
   ext: { example: starlight.astro.build }
   src: { example: sync.sh }
@@ -19,14 +20,15 @@ types:
 
 sidebar:
   - { label: Start, dir: start, ordered: true }
+  - { label: Concepts, dir: concepts, ordered: true }
   - { label: Use, dir: use, ordered: true }
   - { label: Reference, dir: reference }
   - { label: Project, dir: project }
 
 tabs:
-  - { label: Start, groups: [Start], href: start/overview/ }
+  - { label: Start, groups: [Start, Concepts], href: start/overview/ }
   - { label: Use, groups: [Use], href: use/docs-system/ }
   - { label: Reference, groups: [Reference], href: reference/site-file/ }
   - { label: Project, groups: [Project], href: project/releases/ }
 
-shots: ['', start/overview/, start/how-to-read/, use/docs-system/, reference/components/, reference/glossary/]
+shots: ['', start/overview/, start/how-to-read/, concepts/design-system/, use/docs-system/, reference/components/, reference/glossary/]

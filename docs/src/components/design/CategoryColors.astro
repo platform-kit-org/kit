@@ -1,0 +1,36 @@
+---
+// Each link category of the docs system: a sample link, the scheme that an author
+// writes, the font and the color in each theme. The list comes from
+// categories.mjs, so a new category shows here without a change of this page.
+import { categories } from '@platform-kit/docs/data/categories.mjs';
+import Swatch from './Swatch.astro';
+
+const token = (id: string) => (id === 'term' || id === 'ext' ? 'pk-ink-2' : id === 'src' ? 'pk-link' : `c-${id}`);
+---
+
+<table class="pk-cat-colors">
+  <thead>
+    <tr><th>Sample</th><th>Scheme</th><th>Font</th><th>Dark</th><th>Light</th></tr>
+  </thead>
+  <tbody>
+    {
+      categories.map((c) => (
+        <tr>
+          <td>
+            {c.id === 'term' ? (
+              <span class="gl pk-sample">{c.label}</span>
+            ) : (
+              <span class={`x pk-sample${c.mono ? ' mono' : ''}`} data-cat={c.id}>
+                {c.label}
+              </span>
+            )}
+          </td>
+          <td>{c.scheme ? <code>{c.scheme}:</code> : c.id === 'ext' ? <code>https://</code> : <code>/repo/</code>}</td>
+          <td>{c.mono || ['kind', 'ctrl', 'act'].includes(c.id) ? 'Code' : 'Text'}</td>
+          <td><Swatch name={token(c.id)} mode="dark" /></td>
+          <td><Swatch name={token(c.id)} mode="light" /></td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

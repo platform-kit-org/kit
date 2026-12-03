@@ -210,7 +210,6 @@ a.x,
   background: color-mix(in srgb, var(--cat-c) 11%, transparent);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  white-space: nowrap;
 }
 a.x:hover {
   background: color-mix(in srgb, var(--cat-c) 20%, transparent);

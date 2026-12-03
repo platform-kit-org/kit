@@ -1,0 +1,34 @@
+---
+// A color token of the theme as a chip and its value, in the dark or the light theme.
+// The value comes from theme.css of the docs system (theme.ts).
+import { token, type Mode } from './theme';
+
+interface Props {
+  /** The token without the leading --, for example "pk-paper" or "c-kind". */
+  name: string;
+  mode: Mode;
+}
+const { name, mode } = Astro.props;
+const value = token(name, mode);
+---
+
+<span class="pk-swatch"><span class="pk-swatch-chip" style={`background:${value}`} aria-hidden="true"></span><code>{value}</code></span>
+
+<style is:global>
+  .pk-swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    white-space: nowrap;
+  }
+  .pk-swatch-chip {
+    inline-size: 1.35rem;
+    block-size: 1.35rem;
+    flex: none;
+    border-radius: var(--pk-radius);
+    box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.45);
+  }
+  .pk-swatch code {
+    font-size: 0.8rem;
+  }
+</style>

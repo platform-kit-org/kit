@@ -1,0 +1,10 @@
+/*
+ * The styles of the site of kit, after the theme of the docs system. They use only
+ * the tokens of the theme.
+ */
+
+/* A table whose first column holds short names in code: the names do not break. */
+.pk-names td:first-child code {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}

@@ -21,7 +21,7 @@ A component does not copy these parts by hand. It names one commit of kit, and i
 | Go packages | The Go module `github.com/platform-kit-org/kit`. | [](ref:go-packages) |
 | Docs system | The npm package `@platform-kit/docs`: theme, links, glossary, page types and checks. | [](howto:docs-system) |
 | Harness | The files that each repository has, and the check of the repository structure. | [](ref:harness) |
-| CI parts | The `setup` action and the `docs` workflow. | [](ref:harness#parts-for-workflows) |
+| CI parts | The `setup` action and the workflows `docs`, `release` and `pr-text`. | [](ref:harness#parts-for-workflows) |
 
 ## How a repository uses kit
 
@@ -50,10 +50,11 @@ A component does not copy these parts by hand. It names one commit of kit, and i
 </Figure>
 
 The file kit.ref holds the commit. `mise run kit:update <commit>` changes the four places together, and `mise run kit:check` fails when they do not agree.
-There is no package registry and no release: each part comes from the source at that commit.
+There is no package registry: each part comes from the source at that commit. A release of kit has notes only. See [Releases](/project/releases/).
 
 ## Where to go next
 
+- The look, the words and the page rules of each site: [](concept:design-system).
 - To give a repository a site: [](howto:docs-system).
 - To link from one site to another: [](howto:link-between-sites).
 - To give a repository the common files: [](howto:harness).

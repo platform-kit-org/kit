@@ -1,0 +1,414 @@
+---
+title: The design system
+description: The look, the words and the page rules that each site of platform-kit shares, and how the docs system applies them to a site.
+type: concept
+xref: { cat: concept, id: design-system }
+sidebar:
+  order: 1
+---
+
+import Callout from '@platform-kit/docs/components/Callout.astro';
+import Checkpoint from '@platform-kit/docs/components/Checkpoint.astro';
+import Explainer from '@platform-kit/docs/components/Explainer.astro';
+import Figure from '@platform-kit/docs/components/diagram/Figure.astro';
+import Zone from '@platform-kit/docs/components/diagram/Zone.astro';
+import Box from '@platform-kit/docs/components/diagram/Box.astro';
+import Edge from '@platform-kit/docs/components/diagram/Edge.astro';
+import Swatch from '../../../components/design/Swatch.astro';
+import CategoryColors from '../../../components/design/CategoryColors.astro';
+import IconSet from '../../../components/design/IconSet.astro';
+
+Each site of platform-kit looks the same and reads the same. A reader who knows the site of pk-metal finds the same colors, links, page types and words on the site of pk-lab or of kit.
+The design system is the set of rules that makes this true.
+
+The rules are code in the docs system, not a guide that people must remember. A site gets them when it takes a commit of kit. The checks of the docs system stop a build that breaks a rule.
+This page shows each rule and the reason for it. The reference pages have the details.
+
+## Principles
+
+<dl>
+  <dt>One look for all sites</dt>
+  <dd>The theme is in the package. A site sets its name, its sidebar and its tabs. It does not set its own colors or fonts.</dd>
+  <dt>A link tells you its target</dt>
+  <dd>The color and the icon of a link show the type of page that it opens. You know where a link goes before you click it.</dd>
+  <dt>Simple words</dt>
+  <dd>All text uses ASD-STE100, Simplified Technical English. Many readers do not have English as their first language. A short sentence with approved words is easy to read and easy to translate.</dd>
+  <dt>A check for each rule</dt>
+  <dd>Each rule that a program can check has a check. The build fails on a link to an id that no page owns, on a color with too little contrast and on an STE error.</dd>
+  <dt>A console for operators</dt>
+  <dd>The theme "Control room" is dark first, dense but calm. It looks like the terminals and dashboards that operators use. The light theme has the same parts.</dd>
+  <dt>Access for all readers</dt>
+  <dd>The colors meet WCAG 2.2. Each diagram has a text for screen readers. Animations stop when the reader asks for reduced motion. Each interactive part also works without JavaScript and in print.</dd>
+</dl>
+
+## Where the rules are
+
+The design system has no separate document. Each rule is in a file of the docs system, and a check holds it.
+The agent rules (`AGENTS.md`) of each repository give only the rules for words. This page is the description for people.
+
+| Rule | File in kit | The check |
+| --- | --- | --- |
+| Colors, fonts and spacing | [](/repo/docs-system/src/styles/theme.css), [](/repo/docs-system/src/styles/tokens.css) | `pk-docs contrast` |
+| Link categories and icons | [](/repo/docs-system/src/data/categories.mjs) | The build, `pk-docs links` |
+| Page types and frontmatter | [](/repo/docs-system/src/content.ts) | The build |
+| Components | [](/repo/docs-system/src/components) | The build, `pk-docs html` |
+| Words | [](/repo/docs-system/styles/STE) | `pk-docs lint`, `pk-docs lint-glossary` |
+| The values of one site | `docs/site.yaml` of the site, read by [](/repo/docs-system/scripts/site.mjs) | The build |
+
+[](ref:pk-docs) describes each check.
+
+## How the docs system makes a site
+
+The docs system is the npm package `@platform-kit/docs` in the folder `docs-system/` of kit. A site is the folder `docs/` of a repository.
+The package holds all that is the same on each site. The site holds only what is different.
+
+<Figure
+  title="The docs system in kit gives the theme, the components, the link plugins, the page schema, the checks and the STE style. A site gives its site file, its pages, its glossary and its word list. Astro builds the two into docs/dist. The checks read docs/dist, and the docs workflow puts it on GitHub Pages."
+  caption="The package and the site go into one build. The checks read the result."
+  width={760}
+  height={330}
+>
+  <Zone x={10} y={10} w={230} h={310} label="Docs system · kit" />
+  <Box x={26} y={40} w={198} h={38} label="Theme" sub="colors, fonts, layout" />
+  <Box x={26} y={88} w={198} h={38} label="Components" sub="Callout, Figure, Explainer" cat="ref" href="ref:components" />
+  <Box x={26} y={136} w={198} h={38} label="Link plugins" sub="category links, glossary" />
+  <Box x={26} y={184} w={198} h={38} label="Page schema" sub="page types, frontmatter" cat="ref" href="ref:pages" />
+  <Box x={26} y={232} w={198} h={38} label="Checks" sub="pk-docs" cat="ref" href="ref:pk-docs" />
+  <Box x={26} y={280} w={198} h={36} label="STE style" sub="Vale rules" />
+
+  <Zone x={520} y={10} w={230} h={310} label="A site · docs/ of a repository" />
+  <Box x={536} y={40} w={198} h={38} label="site.yaml" sub="name, sidebar, tabs" mono cat="ref" href="ref:site-file" />
+  <Box x={536} y={88} w={198} h={38} label="Pages" sub="src/content/docs" />
+  <Box x={536} y={136} w={198} h={38} label="glossary.yaml" sub="the terms" mono />
+  <Box x={536} y={184} w={198} h={38} label="Word list" sub="names for Vale" />
+  <Box x={536} y={232} w={198} h={38} label="Own components" sub="only when necessary" variant="soft" />
+
+  <Box x={290} y={88} w={180} h={46} label="Build" sub="Astro and Starlight" variant="accent" />
+  <Box x={290} y={184} w={180} h={46} label="docs/dist" sub="pages and xref.json" mono />
+  <Box x={290} y={272} w={180} h={40} label="GitHub Pages" sub="on a push to main" variant="ok" />
+
+  <Edge points={[[240, 111], [290, 111]]} />
+  <Edge points={[[520, 111], [470, 111]]} />
+  <Edge points={[[380, 134], [380, 184]]} variant="accent" label="writes" at={[388, 163]} anchor="start" />
+  <Edge points={[[224, 251], [262, 251], [262, 215], [290, 215]]} variant="muted" label="reads" at={[266, 247]} anchor="start" />
+  <Edge points={[[380, 230], [380, 272]]} label="docs workflow" at={[388, 256]} anchor="start" />
+</Figure>
+
+| The package owns | The site owns |
+| --- | --- |
+| The theme: colors, fonts and spacing | The name, the address and the line above the title of the landing page |
+| The link categories and their icons | The text of a category: a prefix and the sample of the legend |
+| The page types | The text above the title for a type, and the link rules |
+| The header, the row of tabs and the list of components | The sidebar groups and the tabs |
+| The footer: the legend of link colors and the legal links | Nothing |
+| The components | The pages, and the components that only this site needs |
+| The checks and the STE rules | The glossary and the word list |
+
+[](ref:site-file) has each key of the site file. [](howto:docs-system) gives a repository a site.
+
+### The check of a site
+
+`mise run docs:check` builds the site and runs each check. CI runs the same task. Step through it below.
+
+<Explainer
+  title="What mise run docs:check does"
+  steps={[
+    { title: 'Read the site file', caption: 'The loader reads docs/site.yaml and checks its shape. It stops the build and names each key that is not correct.', state: { site: 'active' } },
+    { title: 'Build the pages', caption: 'Astro and Starlight build each page with the theme of the package. The plugins give each category link its color and icon, and link the glossary terms.', code: 'mise run docs:build', state: { site: 'done', read: 'flow', pages: 'active', parse: 'flow', build: 'active' } },
+    { title: 'Find each id', caption: 'A category link names an id. The build fails on an id that no page owns. It writes all ids into xref.json, for the hover cards and for the other sites.', state: { site: 'done', pages: 'done', build: 'done', idsedge: 'flow', ids: 'active' } },
+    { title: 'Write the site', caption: 'The build writes each page into docs/dist, with the style sheets and the fonts of the theme.', state: { build: 'done', ids: 'done', write: 'flow', dist: 'active' } },
+    { title: 'Check the links', caption: 'pk-docs links checks each internal link, each anchor and the link rules of the site. pk-docs html finds a link that an SVG image hides.', code: 'mise run docs:links', state: { dist: 'done', check: 'flow', checks: 'active' }, text: { what: 'links and anchors' } },
+    { title: 'Check the words', caption: 'Vale checks each page and each glossary definition against the STE style. An error fails the check.', code: 'mise run docs:lint', state: { dist: 'done', checks: 'active' }, text: { what: 'STE words' } },
+    { title: 'Check the colors', caption: 'pk-docs contrast calculates the contrast of each pair of theme colors in the dark theme, the light theme and the console panels.', code: 'mise run docs:lint:contrast', state: { dist: 'done', checks: 'active' }, text: { what: 'contrast' } },
+    { title: 'Deploy', caption: 'All checks pass. On a push to main, the docs workflow of kit puts docs/dist on GitHub Pages.', state: { dist: 'ok', checks: 'ok' }, text: { what: 'all pass' } },
+  ]}
+>
+  <svg viewBox="0 0 720 200" role="img" aria-labelledby="ds-check-t" xmlns="http://www.w3.org/2000/svg" class="pk-stage-svg">
+    <title id="ds-check-t">The site file and the pages go into the build. The build writes docs/dist and xref.json. The checks read docs/dist.</title>
+    <Box x={20} y={20} w={150} h={44} label="site.yaml" sub="the values" node="site" mono />
+    <Box x={20} y={92} w={150} h={44} label="Pages" sub="MDX and glossary" node="pages" />
+    <Box x={250} y={56} w={150} h={44} label="Build" sub="astro build" node="build" />
+    <Box x={250} y={140} w={150} h={44} label="xref.json" sub="each id" node="ids" mono />
+    <Box x={480} y={56} w={220} h={44} label="docs/dist" sub="the built site" node="dist" mono />
+    <Box x={480} y={140} w={220} h={44} label="Checks" sub="links and anchors" node="checks" text="what" />
+    <Edge points={[[170, 42], [210, 42], [210, 70], [250, 70]]} node="read" />
+    <Edge points={[[170, 114], [210, 114], [210, 86], [250, 86]]} node="parse" />
+    <Edge points={[[325, 100], [325, 140]]} node="idsedge" />
+    <Edge points={[[400, 78], [480, 78]]} node="write" label="writes" at={[440, 70]} />
+    <Edge points={[[590, 100], [590, 140]]} node="check" label="reads" at={[598, 124]} anchor="start" />
+  </svg>
+</Explainer>
+
+## Colors
+
+The theme gives each color a token: a CSS variable with the prefix `--pk-` for the page, and `--c-` for the link categories.
+A component uses only these tokens, never a color value. A style sheet of a site uses them too, so its components change with the theme.
+
+The values below come from the theme at build time. They cannot be older than the theme.
+
+### Page
+
+| Token | Use | Dark | Light |
+| --- | --- | --- | --- |
+| `--pk-paper` | The page | <Swatch name="pk-paper" mode="dark" /> | <Swatch name="pk-paper" mode="light" /> |
+| `--pk-paper-2` | Cards, table heads, the hover card | <Swatch name="pk-paper-2" mode="dark" /> | <Swatch name="pk-paper-2" mode="light" /> |
+| `--pk-paper-3` | Inline code, the chip of a command link | <Swatch name="pk-paper-3" mode="dark" /> | <Swatch name="pk-paper-3" mode="light" /> |
+| `--pk-rule` | Lines between parts | <Swatch name="pk-rule" mode="dark" /> | <Swatch name="pk-rule" mode="light" /> |
+| `--pk-rule-strong` | Borders that you must see: buttons, step numbers | <Swatch name="pk-rule-strong" mode="dark" /> | <Swatch name="pk-rule-strong" mode="light" /> |
+| `--pk-ink` | Text | <Swatch name="pk-ink" mode="dark" /> | <Swatch name="pk-ink" mode="light" /> |
+| `--pk-ink-2` | Second text: definitions, captions of steps | <Swatch name="pk-ink-2" mode="dark" /> | <Swatch name="pk-ink-2" mode="light" /> |
+| `--pk-ink-3` | Labels, figure captions, table heads | <Swatch name="pk-ink-3" mode="dark" /> | <Swatch name="pk-ink-3" mode="light" /> |
+| `--pk-link` | Links and the focus ring | <Swatch name="pk-link" mode="dark" /> | <Swatch name="pk-link" mode="light" /> |
+| `--pk-accent` | The primary button, the active tab, the mark below the eyebrow | <Swatch name="pk-accent" mode="dark" /> | <Swatch name="pk-accent" mode="light" /> |
+| `--pk-on-accent` | Text on the accent color | <Swatch name="pk-on-accent" mode="dark" /> | <Swatch name="pk-on-accent" mode="light" /> |
+
+### Status
+
+| Token | Use | Dark | Light |
+| --- | --- | --- | --- |
+| `--pk-ok` | A step that is complete, a checkpoint, a good state | <Swatch name="pk-ok" mode="dark" /> | <Swatch name="pk-ok" mode="light" /> |
+| `--pk-warn` | A CAUTION notice, a state that needs attention | <Swatch name="pk-warn" mode="dark" /> | <Swatch name="pk-warn" mode="light" /> |
+| `--pk-err` | A WARNING notice, a failure | <Swatch name="pk-err" mode="dark" /> | <Swatch name="pk-err" mode="light" /> |
+
+A status color is never the only sign. A notice has its label, a state has its word, and a box in a diagram has its text.
+
+### Diagrams and console panels
+
+| Token | Use | Dark | Light |
+| --- | --- | --- | --- |
+| `--pk-fig-box` | The fill of a box | <Swatch name="pk-fig-box" mode="dark" /> | <Swatch name="pk-fig-box" mode="light" /> |
+| `--pk-fig-line` | Lines and arrows | <Swatch name="pk-fig-line" mode="dark" /> | <Swatch name="pk-fig-line" mode="light" /> |
+| `--pk-fig-ink` | The title of a box | <Swatch name="pk-fig-ink" mode="dark" /> | <Swatch name="pk-fig-ink" mode="light" /> |
+| `--pk-fig-dim` | Small text in a diagram | <Swatch name="pk-fig-dim" mode="dark" /> | <Swatch name="pk-fig-dim" mode="light" /> |
+| `--pk-ex-bg` | The background of an explainer | <Swatch name="pk-ex-bg" mode="dark" /> | <Swatch name="pk-ex-bg" mode="light" /> |
+| `--pk-ex-active` | The active part of a step | <Swatch name="pk-ex-active" mode="dark" /> | <Swatch name="pk-ex-active" mode="light" /> |
+| `--pk-term-bg` | The background of a terminal | <Swatch name="pk-term-bg" mode="dark" /> | <Swatch name="pk-term-bg" mode="light" /> |
+
+The console panels stay dark in the light theme. These are the explainers, the terminal replays and the panel of a landing page.
+A panel shows what a program shows in a terminal, and a terminal is dark. In a panel, the status colors and the category colors are the dark ones.
+
+### Shapes
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--pk-radius` | 3px | Buttons, boxes, notices |
+| `--pk-radius-lg` | 6px | Panels, the hover card, screenshots |
+| `--pk-stroke` | 1.25px | The lines of a diagram |
+
+### Contrast
+
+`pk-docs contrast` calculates the WCAG 2.2 contrast ratio of each pair of colors. Text needs 4.5:1 (success criterion 1.4.3). A line or a border that carries meaning needs 3:1 (success criterion 1.4.11).
+The check reads the dark theme, the light theme and the console panels of the light theme. It also checks each category color on the tint of its own chip.
+
+<Callout type="note">
+Change a color of the theme only with `mise run docs:lint:contrast`. The check uses the values of theme.css, so a new color gets the same check as the old one.
+</Callout>
+
+## Type
+
+| Role | Font | Example |
+| --- | --- | --- |
+| Text, headings, buttons | Inter, variable weight | <span style="font-family: var(--pk-font-body); font-size: 1.05rem">The operator proposes each change.</span> |
+| Code, names, eyebrows, diagram titles, labels | IBM Plex Mono: 400, 500 and 600 | <span style="font-family: var(--pk-font-mono); font-size: 0.95rem">pk-metal approve node-1</span> |
+
+The package installs both fonts, and each site serves them itself. A page loads no font from another server.
+
+| Part | Size |
+| --- | --- |
+| Text | 0.97rem, line height 1.65 |
+| Title of the page (h1) | 2.1rem |
+| Section (h2) | 1.4rem, with a line below it |
+| Subsection (h3) | 1.1rem |
+| Code | 0.86rem |
+| Width of the text column | 50rem |
+
+- The theme shows no ligatures and no typographic quotes. A flag such as `--yes` and a quoted output stay exactly as you type them.
+- Labels are small capital letters with more space between the letters. These are the eyebrow, the label of a notice, the head of a table and the title of the legend.
+- The eyebrow above the title starts with `//` in the code font. It has the color of the category of the page.
+
+## Links
+
+### Link categories
+
+A category link names its target by a category and an id: `[](kind:Host)`. It does not name a path.
+The build changes the link into a chip with the color and the icon of the category. Without text, the link shows the usual text of the target.
+
+<CategoryColors />
+
+- The build fails when no page owns the id. A page can move, and each link to it stays correct.
+- Kinds, controllers, actions, commands, lab tasks and source files use the code font. These are names that you type or find in code.
+- An external link and a link to a source file have a line below them, not a chip. They go out of the site.
+- A category link stays on one line. On a phone, a long link breaks at its spaces, and the icon stays with the first word. In a table, the link stays on one line, because the table scrolls.
+- The legend in the footer shows each category that the site uses. The site file gives the sample text of each category.
+- Hold the pointer on a category link to see the title and the description of the target. The data comes from `xref.json` of the site.
+
+[](ref:pages#link-categories) lists the schemes. [](howto:link-between-sites) links to a page of another site.
+
+### Glossary terms
+
+A dotted line below a word marks a glossary term. Hold the pointer on it to read the definition.
+The build links the first use of a term in each section, so a page does not show a line below each word. A term with `scope: page` links one time on each page.
+The color and the icon of a term come from its domain in the glossary file. A domain without a color of its own uses the color of the glossary category.
+
+## Icons
+
+The link categories and the glossary domains use one set of icons.
+
+<IconSet />
+
+- Each icon is on a grid of 16 by 16 pixels, with lines of 1.5 pixels, round ends and no fill.
+- An icon takes the color of the text next to it.
+- An icon is never alone. The text next to it says the same thing.
+- A new icon goes into [](/repo/docs-system/src/data/categories.mjs). Draw it on the same grid.
+
+## Page types
+
+Each page has a type in its frontmatter. The type sets the eyebrow above the title, the word in the title of the browser tab and the link rules of the site.
+A page type also sets the sections of a page, in a fixed order. Leave out a section that has nothing to say. Do not add a section with a different name for the same thing.
+
+<div class="pk-names">
+
+| Type | Eyebrow | What it holds | Sections |
+| --- | --- | --- | --- |
+| `landing` | None | The start page: one claim, one primary action and some secondary actions | Free. The page is not in the sidebar. |
+| `start` | Start | An introduction to the component | Free. The last section is "Where to go next" or "Next". |
+| `concept` | Concept | Why a thing works as it does. No procedures. | Free. The last section is "Related". |
+| `tutorial` | Tutorial | A guided lesson from start to end | What you make, Time and prerequisites, Steps, What you learned, Next |
+| `howto` | How-to | The steps for one task | Goal, Before you start, Steps, Verify, If it fails, Related |
+| `runbook` | Runbook | What to do when a thing fails | Symptoms, Impact, Diagnose, Fix, Verify, Related |
+| `reference` | Reference | One subject, for example a file, a command or a set of rules. No procedures. | The sections of its subject |
+| `kind` | Kind | An API kind of an operator | At a glance, How it connects, Lifecycle, Spec, Status, Example, Related |
+| `controller` | Controller | A controller of an operator | At a glance, Watches, Reconcile loop, Guards and decisions, Writes, Conditions, Permissions, Tests |
+| `cli` | Command | A command of a command-line tool | Synopsis, Flags, What it does, Examples, Objects, Exit status, Related |
+| `lab` | Lab | A task or a page of the virtual lab | At a glance, then the sections of its subject |
+| `project` | Project | A page for the people who change the code | Free |
+
+</div>
+
+A site can change the eyebrow of a type in its site file. The site of kit shows "How-to · use kit".
+
+### Procedures
+
+The pages of the types `howto`, `tutorial` and `runbook` are procedures. A procedure has stricter rules for words.
+
+- Write each step as an item of a numbered list. The theme shows the number in a circle.
+- Write one instruction in each step. Put the command of the step in a code block below it.
+- A sentence of a procedure has at most 20 words.
+- Start a safety notice with the command. Then give the reason.
+- In a tutorial, end each stage with a checkpoint: what the reader sees when the stage is complete.
+
+<Checkpoint>
+The command prints `kit: the common files and the structure are correct`.
+</Checkpoint>
+
+## Components
+
+A page imports a component of the package by its name. [](ref:components) has an example of each.
+
+| Component | Use |
+| --- | --- |
+| `Callout` | A safety notice in the order of STE: WARNING, CAUTION, NOTE |
+| `Figure`, `Zone`, `Box`, `Edge` | A diagram as an SVG image that you write as components |
+| `Explainer` | A diagram with steps. Each step sets a state on parts of the diagram. |
+| `TermReplay` | A terminal that plays a recorded session |
+| `Checkpoint` | The end of a stage of a tutorial |
+| `Shot` | A screenshot with a caption |
+| `LinkLegend`, `GlossaryPage` | The legend of the link categories, and the glossary page |
+
+### Notices
+
+A notice has one of three types. Use the type that agrees with the risk.
+
+<Callout type="warning">
+Do not wipe a disk that holds data. You lose the data.
+</Callout>
+
+<Callout type="caution">
+Run the check before you commit. A common file that you changed here fails in CI.
+</Callout>
+
+<Callout type="note">
+A note gives information that has no risk.
+</Callout>
+
+### Diagrams
+
+A diagram has a small set of parts. Each part has one meaning on all sites.
+
+<Figure
+  title="The parts of a diagram: a zone holds boxes. A box is a thing. The accent box is the subject. A dashed box is optional. The status boxes are ok, warn and err. A box with a band is a link. Arrows show a flow."
+  caption="The parts of a diagram and their meaning."
+  width={760}
+  height={210}
+>
+  <Zone x={10} y={10} w={740} h={190} label="Zone: an area, for example a cluster or a workstation" />
+  <Box x={30} y={46} w={160} h={44} label="Box" sub="a thing" />
+  <Box x={210} y={46} w={160} h={44} label="Accent" sub="the subject" variant="accent" />
+  <Box x={390} y={46} w={160} h={44} label="Soft" sub="optional, or outside" variant="soft" />
+  <Box x={570} y={46} w={160} h={44} label="Link" sub="a box with a category" cat="concept" href="concept:design-system" />
+  <Box x={30} y={136} w={160} h={44} label="Ok" sub="a good state" variant="ok" />
+  <Box x={210} y={136} w={160} h={44} label="Warn" sub="needs attention" variant="warn" />
+  <Box x={390} y={136} w={160} h={44} label="Err" sub="a failure" variant="err" />
+  <Edge points={[[190, 68], [210, 68]]} />
+  <Edge points={[[570, 158], [610, 158]]} variant="accent" label="accent: the main flow" at={[618, 140]} anchor="start" />
+  <Edge points={[[570, 176], [610, 176]]} variant="muted" label="muted: a side flow" at={[618, 188]} anchor="start" />
+</Figure>
+
+- Give each figure a title for screen readers. The title is one or more full sentences that say what the diagram shows.
+- Give each figure a caption: one short sentence below the image.
+- An arrow goes in the direction of the flow. A label on an arrow is a verb or a protocol.
+- Use one accent part in a diagram, or none. The accent shows the subject.
+- On a phone, a diagram keeps its size and the reader moves it to the side.
+
+## Words
+
+All pages, glossary definitions, commits and pull request texts use ASD-STE100. Vale checks the pages and the glossary with the style STE of the docs system.
+
+- A sentence has at most 25 words. In a procedure, a sentence has at most 20 words.
+- Write in the active voice and in a simple tense.
+- Use the approved word: `use`, not `utilize`, and `start`, not `initiate`. The style knows about 50 of these pairs.
+- Do not use a contraction, a Latin abbreviation or a British spelling.
+- Write one instruction in each step.
+- Put the names of the site, for example the names of programs, into its word list (`docs/styles/config/vocabularies/Site/accept.txt`).
+
+| Level | Meaning |
+| --- | --- |
+| error | The text breaks a rule that has no exception. The check fails. |
+| warning | The text is usually wrong, but real exceptions exist. The log shows it. |
+| suggestion | A hint for the writer. |
+
+## Layout
+
+<Figure
+  title="A page has a header with the name of the site and the search, a row of tabs with the list of components on the right, a sidebar with the groups of the current tab, the content, a list of the sections on the right and a footer with the legend of link colors."
+  caption="The parts of each page. The tabs and the sidebar come from the site file."
+  width={760}
+  height={290}
+>
+  <Zone x={10} y={10} w={740} h={270} label="A page" />
+  <Box x={26} y={36} w={708} h={34} label="Header: name of the site, search, theme" />
+  <Box x={26} y={78} w={708} h={34} label="Tabs, one for each layer · list of the components of platform-kit" variant="accent" />
+  <Box x={26} y={120} w={150} h={148} label="Sidebar" sub="the groups of the tab" />
+  <Box x={186} y={120} w={400} h={106} label="Content" sub="eyebrow, title, sections" />
+  <Box x={186} y={234} w={400} h={34} label="Footer: legend of link colors, legal links" variant="soft" />
+  <Box x={596} y={120} w={138} h={148} label="On this page" sub="h2 and h3" />
+</Figure>
+
+- The tabs are the layers of the site, for example Learn, Operate and Reference. The sidebar shows only the groups of the current tab.
+- The list on the right of the row of tabs goes to the other components. It marks the current component.
+- No page is wider than the screen of a phone. `pk-docs shots` takes a screenshot of each page in the list `shots` of the site file, and it fails on a page that is too wide.
+
+## How a change gets to the sites
+
+A change of the design system is a change of kit. The site of kit is the first test of each change, because it uses the docs system of the same commit.
+A repository gets the change when it takes the commit with `mise run kit:update <commit>`. Before that, its site keeps the old look.
+[](howto:update-kit) has the steps.
+
+## Related
+
+- [](howto:docs-system)
+- [](ref:components)
+- [](ref:pages)
+- [](ref:site-file)
+- [](ref:pk-docs)
+- [](ref:glossary)

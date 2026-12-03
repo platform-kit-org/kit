@@ -6,6 +6,8 @@ of the [platform-kit-org](https://github.com/platform-kit-org) organization,
 for example [metal](https://github.com/platform-kit-org/metal) or
 [lab](https://github.com/platform-kit-org/lab).
 
+The documentation is on <https://kit.platform-kit.org/>.
+
 | Part | Folder | What it is |
 | --- | --- | --- |
 | Go packages | [`bmc/`](bmc), [`poll/`](poll), [`testpki/`](testpki) | The Go module `github.com/platform-kit-org/kit`: the BMC port types that the Redfish client and the simulator share, a wait loop, and test certificates. |
@@ -34,12 +36,13 @@ mise run kit:update <commit>   # take a newer commit of kit
 mise run kit:check             # the common files and the structure are correct
 ```
 
-The site of kit has the procedures:
+The site of kit has the procedures and the rules:
 
-- Add the docs system to a repository: [`docs/src/content/docs/use/docs-system.mdx`](docs/src/content/docs/use/docs-system.mdx)
-- Link to a page of another site: [`docs/src/content/docs/use/link-between-sites.mdx`](docs/src/content/docs/use/link-between-sites.mdx)
-- Add the harness to a repository: [`docs/src/content/docs/use/harness.mdx`](docs/src/content/docs/use/harness.mdx)
-- Release a component: [`docs/src/content/docs/use/release-a-component.mdx`](docs/src/content/docs/use/release-a-component.mdx)
+- [The design system](https://kit.platform-kit.org/concepts/design-system/): the look, the words and the page rules of each site
+- [Add the docs system to a repository](https://kit.platform-kit.org/use/docs-system/)
+- [Link to a page of another site](https://kit.platform-kit.org/use/link-between-sites/)
+- [Add the harness to a repository](https://kit.platform-kit.org/use/harness/)
+- [Release a component](https://kit.platform-kit.org/use/release-a-component/)
 
 ## Work on kit
 

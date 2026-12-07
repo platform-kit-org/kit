@@ -48,6 +48,8 @@ jobs:
     secrets:
       app-client-id: ${{ secrets.PK_RELEASE_APP_CLIENT_ID }}
       app-private-key: ${{ secrets.PK_RELEASE_APP_PRIVATE_KEY }}
+      PK_RELEASE_SIGNING_KEY: ${{ secrets.PK_RELEASE_SIGNING_KEY }}
+      PK_RELEASE_SIGNING_PASSPHRASE: ${{ secrets.PK_RELEASE_SIGNING_PASSPHRASE }}
 ```
 
 A pull request and the weekly run make a dry run: they build the files and `release.json`, and they stop before the evidence.
@@ -69,9 +71,12 @@ kit calls the workflow from [](/repo/.github/workflows/release-kit.yml) in the s
 | Secret | Meaning |
 | --- | --- |
 | `app-client-id`, `app-private-key` | The GitHub App that may start the workflows of the site. Without them, the job hint does nothing, and the daily run of the site finds the release. |
+| `PK_RELEASE_SIGNING_KEY`, `PK_RELEASE_SIGNING_PASSPHRASE` | The caller must pass them. The release subkey and its passphrase, secrets of the environment `release` of the caller. The passphrase is empty when the key has none. |
 
-The job publish reads two more secrets from the environment `release` of the caller: `PK_RELEASE_SIGNING_KEY` and, if the key has one, `PK_RELEASE_SIGNING_PASSPHRASE`.
-Do not pass them in the caller. The variable `PK_RELEASE_SIGNING_FINGERPRINT` of the environment is optional: it names the subkey that signs.
+Pass the two secrets of the release subkey by name, as in the example.
+GitHub gives a reusable workflow an environment secret only when the caller passes it. Without them, the job publish gets an empty key and stops.
+Only the job publish sets the environment `release`, so only that job gets their values.
+The variable `PK_RELEASE_SIGNING_FINGERPRINT` of the environment is optional: it names the subkey that signs.
 
 ## Jobs
 

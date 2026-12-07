@@ -410,6 +410,9 @@ jobs:
   draft:
     name: draft
     needs: [plan, evidence]
+    # evidence runs after a skipped job image (a component with no image).
+    # Without this if, GitHub skips draft too.
+    if: ${{ !cancelled() && needs.evidence.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

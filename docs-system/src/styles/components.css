@@ -17,17 +17,19 @@ a.x,
 a.x:hover {
   border-bottom-color: var(--cat-c);
 }
+/* The icon is an inline box with a no-break space, not an inline-block: a line can
+   break before and after an inline-block. The space keeps the icon with the first
+   word, and the mask draws the icon in the padding before the space. The space
+   has the body font, so that its width is the same in a link with code font. */
 a.x::before,
 .x.pk-sample::before {
-  content: '';
-  display: inline-block;
-  inline-size: 0.95em;
-  block-size: 0.95em;
-  margin-inline-end: 0.25em;
-  vertical-align: -0.13em;
+  content: '\00a0';
+  content: '\00a0' / '';
+  padding-inline-start: 0.95em;
+  font-family: var(--pk-font-body);
   background: currentColor;
-  -webkit-mask: var(--cat-i) center / contain no-repeat;
-  mask: var(--cat-i) center / contain no-repeat;
+  -webkit-mask: var(--cat-i) left center / 0.95em 0.95em no-repeat;
+  mask: var(--cat-i) left center / 0.95em 0.95em no-repeat;
 }
 a.x[data-cat='cli'],
 a.x[data-cat='lab'],
@@ -40,14 +42,13 @@ a.x[data-cat='ext']::before {
   content: none;
 }
 a.x[data-cat='ext']::after {
-  content: '';
-  display: inline-block;
-  inline-size: 0.8em;
-  block-size: 0.8em;
-  margin-inline-start: 0.2em;
+  content: '\00a0';
+  content: '\00a0' / '';
+  padding-inline-end: 0.8em;
+  font-family: var(--pk-font-body);
   background: currentColor;
-  -webkit-mask: var(--cat-i) center / contain no-repeat;
-  mask: var(--cat-i) center / contain no-repeat;
+  -webkit-mask: var(--cat-i) right center / 0.8em 0.8em no-repeat;
+  mask: var(--cat-i) right center / 0.8em 0.8em no-repeat;
 }
 a.x code {
   color: inherit;
@@ -996,9 +997,17 @@ a.box-g:hover .box {
 
 /* ---------- Narrow screens ---------- */
 
-/* An icon must stay with the text of its link. */
-a.x {
+/* A link stays on one line. On a phone, a long link ("Concept › Section") is
+   wider than the screen: there it wraps at its spaces. A table keeps its links on
+   one line, because it scrolls. */
+a.x,
+.x.pk-sample {
   white-space: nowrap;
+}
+@media (max-width: 40rem) {
+  a.x:not(:is(td, th) *) {
+    white-space: normal;
+  }
 }
 /* A long name in inline code (a metric, a field path) wraps instead of making the
    page wider than the screen. A definition list cell may shrink below its content. */

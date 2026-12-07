@@ -27,3 +27,5 @@ OpenVEX
 CycloneDX
 SPDX
 SBOMs?
+(?i)explainers?
+Plex

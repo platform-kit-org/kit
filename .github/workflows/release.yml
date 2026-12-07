@@ -61,14 +61,16 @@ on:
         description: The private key of the GitHub App.
         required: false
       # The two secrets below belong to the environment release of the
-      # caller. Do not pass them: the job publish reads them from the
-      # environment, and no other job gets them.
+      # caller. The caller must pass them by name: without it, GitHub gives
+      # the reusable workflow an empty value. Only the job publish, which
+      # sets the environment release, gets their values. required makes a
+      # run fail at the start when the caller does not pass them.
       PK_RELEASE_SIGNING_KEY:
         description: The release subkey of the OpenPGP key of the project, armored. A secret of the environment release.
-        required: false
+        required: true
       PK_RELEASE_SIGNING_PASSPHRASE:
-        description: The passphrase of the release subkey, if it has one. A secret of the environment release.
-        required: false
+        description: The passphrase of the release subkey. Empty when the key has none. A secret of the environment release.
+        required: true
     outputs:
       version:
         description: The version of the release.

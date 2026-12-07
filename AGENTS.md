@@ -32,6 +32,7 @@ Run tasks from the repository root.
 | A new common file gets a line in the page `reference/harness`. | The page is the list that people read. |
 | The names of the release files, `release.json` and `packaging.yaml` are a contract with the site. A change that a reader of the old format cannot read has `!` in its commit type and a new `format` in `release.json`. The schemas in `release/schema` and their copies in `docs/public/schemas` are the same (`TestTheSiteServesTheSchemas`). | The site reads the files of each release of each component. |
 | The release workflow gets each step from `harness/release.sh` and `pk-kit` at the commit of kit.ref, not from text in the YAML. | A person makes the same files with `mise run release:snapshot`, and the tests cover the steps. |
+| The signing secrets of the release workflow are `required: true`, and each caller passes them by name. | A reusable workflow gets an environment secret only from its caller. The job publish of the first release of pk-lab got an empty key. GitHub stops a run with no signing secrets at the start, and actionlint checks the caller of kit. |
 
 <!-- kit:begin agents -->
 ## The common files

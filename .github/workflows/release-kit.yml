@@ -45,3 +45,6 @@ jobs:
     secrets:
       app-client-id: ${{ secrets.PK_RELEASE_APP_CLIENT_ID }}
       app-private-key: ${{ secrets.PK_RELEASE_APP_PRIVATE_KEY }}
+      # The secrets of the environment release. Only the job publish gets them.
+      PK_RELEASE_SIGNING_KEY: ${{ secrets.PK_RELEASE_SIGNING_KEY }}
+      PK_RELEASE_SIGNING_PASSPHRASE: ${{ secrets.PK_RELEASE_SIGNING_PASSPHRASE }}

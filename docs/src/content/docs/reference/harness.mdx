@@ -83,6 +83,7 @@ Four parts of `.github/` in kit are for the other repositories. A repository nam
 ### The setup action
 
 The action installs the tools that mise pins. With `cache`, it also restores the Go module cache and the Go build cache.
+The action keeps the tools in a cache for 7 days at most. Then it installs the newest patch release of each tool.
 
 ```yaml
 - uses: platform-kit-org/kit/.github/actions/setup@<commit>

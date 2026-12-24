@@ -11,7 +11,13 @@ inputs:
 runs:
   using: composite
   steps:
+    # mise.toml pins the minor version of a tool, and the patch floats. The cache
+    # holds the patch of the day that made it, and mise installs no newer one. A
+    # new cache each week brings the patch releases, for example a security
+    # release of Go.
     - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      with:
+        cache_max_age_days: 7
     - name: Locate the Go caches
       if: inputs.cache != ''
       id: go
